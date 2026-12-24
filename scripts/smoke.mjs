@@ -22,7 +22,9 @@ const games = readdirSync(join(root, 'src/games'))
   .filter((id) => id !== undefined);
 const stops = [...readFileSync(join(root, 'src/data/journey.ts'), 'utf8').matchAll(/\bid: '(\w+)'/g)].map((m) => m[1]);
 const last = stops.at(-1);
-if (games.length < 19 || stops.length < 60) throw new Error(`Found only ${games.length} games and ${stops.length} places in the source.`);
+const catalog = /GAMES[^=]*= \[([^\]]*)\]/.exec(readFileSync(join(root, 'src/games/index.ts'), 'utf8'))?.[1].match(/\w+/g) ?? [];
+if (!games.length || games.length !== catalog.length) throw new Error(`Found ${games.length} games in src/games, but src/games/index.ts lists ${catalog.length}.`);
+if (stops.length < 60) throw new Error(`Found only ${stops.length} places in the source.`);
 
 const screens = [
   'map', 'dojo', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
@@ -30,6 +32,8 @@ const screens = [
   'travel/hakodate', 'explore/kyoto', 'explore/hakodate', 'trivia/kyoto',
   'play/tokyo/sushi/1', 'play/tokyo/trace/1', 'play/kanazawa/particles/1',
 ];
+// every place, in the normal mode only: they share one layout
+const places = stops.flatMap((s) => [`stop/${s}`, `explore/${s}`]);
 const routes = [...screens, ...games.flatMap((g) => [1, 2, 3].map((level) => `play/${last}/${g}/${level}`))];
 
 const MODES = {
@@ -83,7 +87,9 @@ async function visit(page, route, label) {
   await page.evaluate((r) => { location.hash = `#/${r}`; }, route);
   const shown = await page.waitForFunction((n) => document.body.dataset.screen === n, name, { timeout: 5000 }).catch(() => null);
   if (!shown) return report(label, `shows "${await page.evaluate(() => document.body.dataset.screen)}" instead`);
-  // long enough for lazy data (stroke order) and the first question to appear
+  // a game may wait for lazy data (stroke order) before its first question; if none comes, that is reported below
+  if (name === 'play') await page.waitForFunction(() => document.querySelector('main .game-body')?.childElementCount, null, { timeout: 5000 }).catch(() => null);
+  // whatever the screen does right after it opens (a script error, a jump elsewhere) counts too
   await page.waitForTimeout(250);
   const seen = await page.evaluate(() => {
     const main = document.querySelector('main');
@@ -93,6 +99,8 @@ async function visit(page, route, label) {
       text: main.textContent.trim().length,
       game: (main.querySelector('.game-body')?.childElementCount ?? 0) > 0,
       width: document.documentElement.scrollWidth,
+      // cards hide what doesn't fit, so this never shows up as sideways scrolling
+      cut: [...document.querySelectorAll('.pcard-front')].filter((c) => c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight).map((c) => c.textContent),
       // empty answer slots are blank by design until a tile is placed
       unnamed: [...document.querySelectorAll('button, a')].filter((b) => !named(b) && !b.classList.contains('slot')).map((b) => b.className || b.tagName),
     };
@@ -102,6 +110,7 @@ async function visit(page, route, label) {
   else if (seen.text < 3) report(label, 'the screen is empty');
   // compared with the real width: innerWidth grows with the content on an emulated phone
   if (seen.width > WIDTH + 1) report(label, `scrolls sideways by ${seen.width - WIDTH}px`);
+  if (seen.cut.length) report(label, `cards cut off: ${seen.cut.join(', ')}`);
   if (seen.unnamed.length) report(label, `buttons without a name: ${[...new Set(seen.unnamed)].join(', ')}`);
   if (shots) await page.screenshot({ path: join(shots, `${label.replace(/\W+/g, '-')}.png`), fullPage: true });
 }
@@ -112,6 +121,7 @@ async function tour() {
     const half = Math.ceil(routes.length / 2);
     return [routes.slice(0, half), routes.slice(half)].map((part) => ({ mode, settings, part }));
   });
+  for (let i = 0; i < places.length; i += 40) queue.push({ mode: 'normal', settings: {}, part: places.slice(i, i + 40) });
   const worker = async () => {
     for (let job = queue.shift(); job; job = queue.shift()) {
       let label = `${job.mode}, start`;
@@ -163,7 +173,6 @@ async function offline() {
   const page = await open(() => 'offline', { serviceWorkers: 'allow' });
   try {
     await page.goto(base);
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.context().setOffline(true);
     await page.reload();
@@ -181,10 +190,10 @@ try {
   await browser.close();
   await server.close();
 }
-const visits = routes.length * Object.keys(MODES).length;
+const visits = routes.length * Object.keys(MODES).length + places.length;
 if (problems.length) {
   console.error(`✗ ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${[...new Set(problems)].map((p) => `  ${p}`).join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`✓ ${visits} screens (${routes.length} in ${Object.keys(MODES).length} modes), a first visit and offline, in ${Math.round((Date.now() - began) / 1000)}s`);
+  console.log(`✓ ${visits} screens (${routes.length} in ${Object.keys(MODES).length} modes, ${places.length} for places), a first visit and offline, in ${Math.round((Date.now() - began) / 1000)}s`);
 }
