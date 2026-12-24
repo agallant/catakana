@@ -1,13 +1,17 @@
-/** Sound effects synthesised with WebAudio (no asset downloads) + Japanese speech via speechSynthesis. */
+/** Sound effects synthesised with WebAudio (no asset downloads) + Japanese speech. */
+import { sayBuiltin, stopVoice, unlockVoice } from './builtin-voice';
+
 let ctx: AudioContext | null = null;
 let enabled = true;
 let speechOn = true;
 let rate = 0.85;
+let preferBuiltin = false;
 
-export function configureAudio(opts: { sound: boolean; speech: boolean; rate: number }): void {
+export function configureAudio(opts: { sound: boolean; speech: boolean; rate: number; builtinVoice: boolean }): void {
   enabled = opts.sound;
   speechOn = opts.speech;
   rate = opts.rate;
+  preferBuiltin = opts.builtinVoice;
 }
 
 /** The shared AudioContext, created on first use. Music uses it too, whether or not sound effects are on. */
@@ -140,30 +144,71 @@ export const sfx = {
   },
 };
 
-export function speechSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+function synth(): SpeechSynthesis | null {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
 }
 
-let jaVoice: SpeechSynthesisVoice | null | undefined;
+let jaVoice: SpeechSynthesisVoice | null = null;
+/** the device lists a Japanese voice but failed to use it (some list voices they haven't downloaded) */
+let deviceVoiceBroken = false;
 
 function pickVoice(): SpeechSynthesisVoice | null {
-  if (jaVoice !== undefined && jaVoice !== null) return jaVoice;
-  const voices = window.speechSynthesis.getVoices();
-  const ja = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
+  if (jaVoice) return jaVoice;
+  const ja = (synth()?.getVoices() ?? []).filter((v) => v.lang.toLowerCase().startsWith('ja'));
   jaVoice = ja.find((v) => v.localService) ?? ja[0] ?? null;
   return jaVoice;
 }
 
-/** Whether a Japanese voice appears to be installed (voices may load async). */
-export function hasJapaneseVoice(): boolean {
-  if (!speechSupported()) return false;
-  return pickVoice() !== null;
+/** Whether the device has a Japanese voice of its own (voices may load a moment after the app does). */
+export function hasDeviceVoice(): boolean {
+  return pickVoice() !== null && !deviceVoiceBroken;
 }
 
-/** Speak Japanese text. Resolves when finished (or immediately if unsupported). */
-export function speak(text: string, opts: { rate?: number; pitch?: number } = {}): Promise<boolean> {
+/** Whether the app would speak with its built-in voice right now. */
+export function usesBuiltin(): boolean {
+  return preferBuiltin || !hasDeviceVoice();
+}
+
+/** Browsers may list their voices late; give them a moment before deciding there is no Japanese one. */
+let voicesReady: Promise<void> | null = null;
+function waitForVoices(): Promise<void> {
+  const s = synth();
+  if (!s || s.getVoices().length > 0) return Promise.resolve();
+  return (voicesReady ??= new Promise((resolve) => {
+    s.addEventListener?.('voiceschanged', () => resolve(), { once: true });
+    setTimeout(resolve, 1000);
+  }));
+}
+
+let utterance = 0;
+
+/** Speak Japanese text. Resolves when finished: true if it was said, false if it couldn't be. */
+export async function speak(text: string, opts: { rate?: number; pitch?: number } = {}): Promise<boolean> {
+  if (!speechOn) return false;
+  const mine = ++utterance;
+  synth()?.cancel();
+  stopVoice();
+  if (!preferBuiltin && !hasDeviceVoice()) await waitForVoices();
+  if (mine !== utterance) return true;
+  const pace = opts.rate ?? rate;
+  if (!usesBuiltin()) {
+    if (await speakOnDevice(text, pace, opts.pitch)) return true;
+    if (mine !== utterance) return true;
+    deviceVoiceBroken = true;
+  }
+  let started = false;
+  const ok = await sayBuiltin(text, pace, () => {
+    started = true;
+    speaking(true);
+  });
+  if (started) speaking(false);
+  // with neither voice working (offline, say), let the device's one try again next time
+  if (!ok) deviceVoiceBroken = false;
+  return ok;
+}
+
+function speakOnDevice(text: string, pace: number, pitch?: number): Promise<boolean> {
   return new Promise((resolve) => {
-    if (!speechOn || !speechSupported()) return resolve(false);
     let done = false;
     const finish = (ok: boolean): void => {
       if (done) return;
@@ -171,19 +216,17 @@ export function speak(text: string, opts: { rate?: number; pitch?: number } = {}
       speaking(false);
       resolve(ok);
     };
+    speaking(true);
     try {
-      const synth = window.speechSynthesis;
-      synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ja-JP';
-      u.rate = opts.rate ?? rate;
-      if (opts.pitch !== undefined) u.pitch = opts.pitch;
-      const v = pickVoice();
-      if (v) u.voice = v;
+      u.rate = pace;
+      if (pitch !== undefined) u.pitch = pitch;
+      u.voice = pickVoice();
       u.onend = () => finish(true);
-      u.onerror = () => finish(false);
-      speaking(true);
-      synth.speak(u);
+      // only these mean the voice itself can't be used; a cancelled or blocked utterance says nothing about it
+      u.onerror = (e) => finish(!['language-unavailable', 'voice-unavailable', 'synthesis-unavailable', 'synthesis-failed'].includes(e.error));
+      window.speechSynthesis.speak(u);
       // Some browsers never fire end; don't hang the UI (allow ~0.25s per character).
       setTimeout(() => finish(true), Math.max(4000, text.length * 250));
     } catch {
@@ -192,8 +235,12 @@ export function speak(text: string, opts: { rate?: number; pitch?: number } = {}
   });
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  window.speechSynthesis.addEventListener?.('voiceschanged', () => {
-    jaVoice = undefined;
+if (typeof window !== 'undefined') {
+  synth()?.addEventListener?.('voiceschanged', () => {
+    jaVoice = null;
   });
+  const unlock = (): void => {
+    if (speechOn && usesBuiltin()) unlockVoice();
+  };
+  for (const e of ['touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
 }

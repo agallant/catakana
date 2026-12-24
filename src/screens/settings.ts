@@ -1,6 +1,8 @@
 import type { App, Screen } from '../ui/app';
 import { h } from '../ui/dom';
-import { hasJapaneseVoice, speak, sfx } from '../core/audio';
+import { hasDeviceVoice, speak, sfx } from '../core/audio';
+import { allPackBytes, prepareVoice } from '../core/builtin-voice';
+import { LEVELS } from '../data/journey';
 import { Store, type FuriganaMode } from '../core/store';
 import { applyKidPreset, checkGate, makeGate } from '../core/kid';
 import { backupButton } from '../ui/backup';
@@ -12,6 +14,48 @@ function grownUp(app: App): boolean {
   if (!app.store.data.settings.kid) return true;
   const g = makeGate();
   return checkGate(g, prompt(g.question));
+}
+
+/** Which Japanese voice speaks, with a test and a way to have the built-in one ready for a trip. */
+function voiceSection(app: App): HTMLElement {
+  const builtin = app.store.data.settings.builtinVoice;
+  const found = hasDeviceVoice();
+  const choose = (on: boolean) => () => {
+    app.store.update((s) => { s.settings.builtinVoice = on; });
+    app.render();
+  };
+  const chip = (label: string, on: boolean, value: boolean): HTMLElement => h('button', { class: `chip ${on ? 'on' : ''}`, 'aria-pressed': String(on), onClick: choose(value) }, label);
+  const status = h('small', { role: 'status' });
+  const test = async (): Promise<void> => {
+    sfx.meow();
+    status.textContent = '';
+    if (!(await speak('こんにちは'))) status.textContent = app.store.data.settings.speech ? 'The voice could not be loaded. Are you online?' : 'Spoken Japanese is turned off above.';
+  };
+  const size = `${Math.round(allPackBytes() / 1e6)} MB`;
+  const download = async (): Promise<void> => {
+    let done = 0;
+    for (const level of LEVELS) {
+      status.textContent = `Downloading… ${done} of ${LEVELS.length} levels`;
+      if (!(await prepareVoice(level))) return void (status.textContent = 'The download stopped. Check the connection and the free space, then try again.');
+      done++;
+    }
+    status.textContent = 'All the voice files are on this device ✔';
+  };
+  return h(
+    'div',
+    { class: 'setting col' },
+    h('span', null, 'Japanese voice'),
+    found
+      ? h('div', { class: 'chips' }, chip('This device’s voice', !builtin, false), chip('Built-in voice', builtin, true))
+      : h('small', null, 'This device has no Japanese voice, so Catakana uses its own. It downloads the clips for a level the first time you need them.'),
+    h(
+      'div',
+      { class: 'row' },
+      h('button', { class: 'btn ghost', onClick: () => void test() }, '🔊 Test voice'),
+      builtin || !found ? h('button', { class: 'btn ghost', onClick: () => void download() }, `Download all for offline (${size})`) : null,
+    ),
+    status,
+  );
 }
 
 export function settingsScreen(app: App): Screen {
@@ -51,7 +95,7 @@ export function settingsScreen(app: App): Screen {
     ),
     h('label', { class: 'setting' }, h('span', null, 'Voice speed'), h('input', { type: 'range', min: '0.5', max: '1.2', step: '0.05', value: d.settings.speechRate, onChange: (e: Event) => app.store.update((s) => { s.settings.speechRate = Number((e.target as HTMLInputElement).value); }) })),
     h('div', { class: 'setting col' }, h('span', null, 'Furigana (reading aids over kanji)'), h('div', { class: 'chips' }, furi)),
-    h('div', { class: 'setting col' }, h('button', { class: 'btn ghost', onClick: () => { sfx.meow(); void speak('こんにちは'); } }, '🔊 Test voice'), h('small', null, hasJapaneseVoice() ? 'Japanese voice found ✔' : 'No Japanese voice found. Add one in your device’s text-to-speech settings.')),
+    voiceSection(app),
     h(
       'div',
       { class: 'setting col' },
@@ -77,6 +121,7 @@ export function settingsScreen(app: App): Screen {
     ),
     h('button', { class: 'btn danger', onClick: () => { if (grownUp(app) && confirm(`Erase ${app.store.data.name}’s progress? Other players on this device are not affected.`)) { app.store.reset(); app.go('welcome'); } } }, 'Erase progress'),
     h('p', { class: 'hint' }, 'Catakana · works offline · made with 🐾'),
+    h('p', { class: 'hint' }, 'Built-in voice: HTS Voice “Mei” © 2009–2013 Nagoya Institute of Technology, ', h('a', { href: 'https://creativecommons.org/licenses/by/3.0/', target: '_blank', rel: 'noopener' }, 'CC BY 3.0'), '.'),
     h('p', { class: 'hint' }, `Build ${BUILD_LABEL} · ${BUILD_SHA}`),
     h('p', { class: 'hint' }, 'Stroke order data from KanjiVG © Ulrich Apel (CC BY-SA 3.0).'),
   );

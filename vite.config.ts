@@ -50,6 +50,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,woff2}'],
+          // the built-in voice is downloaded only by devices that need it (src/core/builtin-voice.ts)
+          globIgnores: ['voice/**'],
           navigateFallback: `${b}index.html`,
           // PR previews live under the live site's scope; never answer them with the live app.
           navigateFallbackDenylist: [/\/pr-preview\//],

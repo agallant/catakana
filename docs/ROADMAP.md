@@ -46,7 +46,7 @@ Tiers: Kana → N5 → N4 → N3 → N2 → N1. Everything runs client-side, off
 | M15 | **Progress and readiness** – “My progress” shows, per level, how many kana, words, kanji, and grammar points and sentences (counted together) are solid or still being learned, how reading, writing, listening and speaking have been going lately, and what to do next: the next lesson, more practice, the placement test, or the next level | done |
 | M16 | **Why was that wrong?** – after a miss the games say why in a line (the verb, adjective, counter or time rule, what the word you picked means, which word-car was out of place…) and wait for a tap, so there is time to read it. Neko Pairs explains briefly and moves on by itself, and Paw Painting and Shadow Cat keep their own feedback. The placement result lists what to work on, with a game for each, and every question you missed | done |
 | M17 | **Grown-up corner** – minutes played per day for every player over the last week, an optional daily limit for young learners (a warning 3 minutes before, the round in progress can be finished, and a grown-up can allow 10 more), and a monthly reminder to save a backup | done |
-| M18 | **A built-in voice** – Japanese audio for devices that have no Japanese voice of their own | planned |
+| M18 | **A built-in voice** – recordings of everything the app says (about 4,700 clips, one download per level) for devices with no Japanese voice; downloaded only when needed, then kept for offline use, and selectable in Settings on any device | done |
 | M19 | **Your language** – the app’s menus and instructions in languages other than English | planned |
 
 ## Design principles
@@ -58,7 +58,8 @@ Tiers: Kana → N5 → N4 → N3 → N2 → N1. Everything runs client-side, off
 
 ## Known limitations / ideas
 - Players share one device: there is no sign-in or sync.
-- Japanese speech uses the device's `speechSynthesis`; devices without a Japanese voice get a notice (M18).
+- The built-in voice is synthesized (Open JTalk with the “Mei” voice), so it sounds less natural than most device voices, and every speaker in a conversation has the same voice.
+- New Japanese that is said aloud needs a new recording (`scripts/voice/README.md`).
 - Kanji: 612 are taught, while N1 expects about 2,000. More need stroke data, readings and example words.
 - Pitch accent isn't shown anywhere yet.
 - The lesson content has had no review by a native speaker.

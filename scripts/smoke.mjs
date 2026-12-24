@@ -1,6 +1,7 @@
 // Browser smoke test: opens every screen and every game of the built app at phone width and fails
 // on script errors, empty screens, games that don't start, sideways scrolling and unnamed buttons.
-// It also plays a first visit from the welcome screen to a finished round, and opens the app offline.
+// It also plays a first visit from the welcome screen to a finished round, opens the app offline, and
+// has the built-in voice say something.
 //
 //   npm run build && npm run smoke              check everything
 //   npm run smoke -- --shots <dir>              also save a screenshot of each screen
@@ -216,9 +217,39 @@ async function offline() {
   await page.context().close();
 }
 
+/** The built-in voice (this browser has no Japanese one) plays its clips, online and then offline. */
+async function voice() {
+  const page = await open(() => 'voice', { serviceWorkers: 'allow' }, save({ speech: true }));
+  await page.addInitScript(() => {
+    window.said = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.startsWith('blob:')) this.addEventListener('ended', () => window.said.push(this.duration), { once: true });
+      return play.call(this);
+    };
+  });
+  try {
+    await page.goto(`${base}#/settings`);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    for (const offlineNow of [false, true]) {
+      if (offlineNow) {
+        await page.context().setOffline(true);
+        await page.reload();
+      }
+      await page.getByRole('button', { name: 'Test voice' }).click();
+      await page.waitForFunction(() => window.said.length > 0);
+      const seconds = await page.evaluate(() => window.said[0]);
+      if (!(seconds > 0.4 && seconds < 4)) report('voice', `konnichiwa lasted ${seconds}s`);
+    }
+  } catch (e) {
+    report('voice', String(e.message).split('\n')[0]);
+  }
+  await page.context().close();
+}
+
 const began = Date.now();
 try {
-  await Promise.all([tour(), firstVisit(), typedMiss(), offline()]);
+  await Promise.all([tour(), firstVisit(), typedMiss(), offline(), voice()]);
 } finally {
   await browser.close();
   await server.close();
@@ -228,5 +259,5 @@ if (problems.length) {
   console.error(`✗ ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${[...new Set(problems)].map((p) => `  ${p}`).join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`✓ ${visits} screens (${routes.length} in ${Object.keys(MODES).length} modes, ${places.length} for places), a first visit and offline, in ${Math.round((Date.now() - began) / 1000)}s`);
+  console.log(`✓ ${visits} screens (${routes.length} in ${Object.keys(MODES).length} modes, ${places.length} for places), a first visit, offline and the built-in voice, in ${Math.round((Date.now() - began) / 1000)}s`);
 }

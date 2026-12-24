@@ -52,7 +52,7 @@ export class App {
 
   private applySettings(): void {
     const s = this.store.data.settings;
-    configureAudio({ sound: s.sound, speech: s.speech, rate: s.speechRate });
+    configureAudio({ sound: s.sound, speech: s.speech, rate: s.speechRate, builtinVoice: s.builtinVoice });
     music.configure({ on: s.music, volume: s.musicVolume });
     document.documentElement.classList.toggle('reduce-motion', s.reduceMotion);
     document.documentElement.classList.toggle('kid', s.kid);

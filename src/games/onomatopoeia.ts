@@ -1,5 +1,5 @@
 import { h, ruby } from '../ui/dom';
-import { hasJapaneseVoice, speak } from '../core/audio';
+import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -47,8 +47,8 @@ export const onomatopoeiaGame: GameDef = {
     );
     if (!rounds.length) return ctx.quit();
     const mode = ctx.level === 1 ? 'always' : ctx.store.data.settings.furigana;
-    // level 2 is listening only when speech is on and the device can actually say the word
-    const earOnly = ctx.level === 2 && ctx.store.data.settings.speech && hasJapaneseVoice();
+    // level 2 is listening only when speech is on
+    const earOnly = ctx.level === 2 && ctx.store.data.settings.speech;
     let idx = 0;
     let correct = 0;
     let lives = startingLives(ctx.store.data.settings);
