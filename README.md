@@ -16,6 +16,8 @@ more, from complete beginner up to JLPT N1 — through repeatable cat-themed min
 - **Levels**: every place is open from the start. Pick a study level (Kana, N5, N4, N3, N2 or N1) on the map or at any place, and the lessons and games there come from that level's own track. A harder level never skips a place; the placement test (any time, from Settings or the map) just suggests where to start.
 - **Players**: up to six players per device, each with their own cat, progress and settings. The app asks who is
   playing when it opens. Add, switch and remove players in Settings.
+- **Grown-up corner** (Settings): minutes played per day for each player, an optional daily limit for young learners,
+  and backups. The app also suggests a backup once a month.
 - **Larger text and buttons** is a separate setting for anyone who wants the roomier layout.
 - **Music**: a soft, koto-like tune on the menus and at each place, different for every region and every place on the map. Lessons and games are silent so listening practice stays clear. Turn it off (or down) in Settings or from the Journey screen. It is made on the device, so there is nothing to download.
 - **Privacy**: no accounts and no tracking. Progress is stored only in the browser on the device. “Export” saves a

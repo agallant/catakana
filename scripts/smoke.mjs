@@ -27,7 +27,7 @@ if (!games.length || games.length !== catalog.length) throw new Error(`Found ${g
 if (stops.length < 60) throw new Error(`Found only ${stops.length} places in the source.`);
 
 const screens = [
-  'map', 'review', 'progress', 'progress/Kana', 'dojo', 'dojo/Kana', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
+  'map', 'review', 'progress', 'progress/Kana', 'grownups', 'dojo', 'dojo/Kana', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
   'stop/tokyo', `stop/${last}`, 'stop/hakodate/hakodate', 'lesson/tokyo', 'lesson/hakodate', `lesson/${last}`,
   'travel/hakodate', 'explore/kyoto', 'explore/hakodate', 'trivia/kyoto',
   'play/tokyo/sushi/1', 'play/tokyo/trace/1', 'play/kanazawa/particles/1',

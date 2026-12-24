@@ -31,6 +31,8 @@ export interface Settings {
   bigText: boolean;
   /** young learner preset: calmer rules, bigger buttons, grown-up check on settings */
   kid: boolean;
+  /** minutes a young learner may play per day; 0 = no limit */
+  dailyLimit: number;
 }
 
 export interface SaveData {
@@ -65,6 +67,12 @@ export interface SaveData {
   daytrips: string[];
   /** today's quest progress */
   daily: { day: string; progress: Record<string, number>; claimed: string[] };
+  /** "YYYY-MM-DD" -> milliseconds played, for the last month or so */
+  days: Record<string, number>;
+  /** more minutes a grown-up allowed, on that day only */
+  extra: { day: string; minutes: number };
+  /** when progress was last backed up, and when to bring it up again (epoch ms) */
+  backup: { at: number; later: number };
   /** "<level>:<skill>" -> recent answers, for the progress screen */
   skills: Record<string, SkillRecord>;
   /** unlocked achievement ids */
@@ -98,9 +106,12 @@ export function defaultSave(): SaveData {
     photos: [],
     daytrips: [],
     daily: { day: '', progress: {}, claimed: [] },
+    days: {},
+    extra: { day: '', minutes: 0 },
+    backup: { at: 0, later: 0 },
     skills: {},
     achievements: [],
-    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, reduceMotion: false, bigText: false, kid: false },
+    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, reduceMotion: false, bigText: false, kid: false, dailyLimit: 0 },
     stats: { rounds: 0, correct: 0, wrong: 0, playMs: 0 },
     started: false,
   };
@@ -270,6 +281,38 @@ export class Store {
       this.listeners.forEach((l) => l(this.data));
     }
     return true;
+  }
+
+  /** Every player's save, for the grown-up corner. A save that can't be read is left out. */
+  everyone(): { id: string; data: SaveData }[] {
+    return this.index.ids.flatMap((id) => {
+      if (id === this.index.active) return [{ id, data: this.data }];
+      try {
+        const raw = this.storage?.getItem(saveKey(id));
+        return raw && isRecord(JSON.parse(raw)) ? [{ id, data: this.load(raw) }] : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  /** Change one player's save, whether or not they are the one playing. */
+  updatePlayer(id: string, fn: (d: SaveData) => void): void {
+    if (id === this.index.active) return this.update(fn);
+    const player = this.everyone().find((p) => p.id === id);
+    if (!player) return;
+    fn(player.data);
+    try {
+      this.storage?.setItem(saveKey(id), JSON.stringify(player.data));
+    } catch {
+      /* storage full/blocked */
+    }
+  }
+
+  /** Change the save without telling the screen: for bookkeeping such as play time. */
+  note(fn: (d: SaveData) => void): void {
+    fn(this.data);
+    this.save();
   }
 
   save(): void {
@@ -503,6 +546,9 @@ function sanitize(p: Record<string, unknown>): SaveData {
   assign('trivia', isRecord);
   out.level = (LEVELS as string[]).includes(p.level as string) ? (p.level as StudyLevel) : levelFromProgress(out);
   for (const k of ['cats', 'introduced', 'unlockedHats', 'stamps', 'souvenirs', 'owned', 'photos', 'daytrips', 'achievements'] as const) assign(k, isStringArray);
+  if (isRecord(p.days)) out.days = Object.fromEntries(Object.entries(p.days).filter(([, v]) => num(v))) as SaveData['days'];
+  if (isRecord(p.extra) && str(p.extra.day) && num(p.extra.minutes)) out.extra = p.extra as SaveData['extra'];
+  if (isRecord(p.backup) && num(p.backup.at) && num(p.backup.later)) out.backup = p.backup as SaveData['backup'];
   if (isRecord(p.skills)) out.skills = Object.fromEntries(Object.entries(p.skills).filter(([, r]) => isRecord(r) && num(r.correct) && num(r.total) && r.correct >= 0 && r.correct <= r.total)) as SaveData['skills'];
   if (isRecord(p.daily) && str(p.daily.day) && isRecord(p.daily.progress) && isStringArray(p.daily.claimed)) out.daily = p.daily as SaveData['daily'];
   if (isRecord(p.look)) out.look = sanitizeLook(p.look);

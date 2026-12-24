@@ -1,5 +1,6 @@
 import { allowRecognition } from '../core/speech';
 import { breakDue } from '../core/kid';
+import { IDLE_MS, addPlayTime, timeLeft } from '../core/playtime';
 import { Store, level } from '../core/store';
 import { configureAudio, sfx } from '../core/audio';
 import { music, themeFor } from '../core/music';
@@ -44,6 +45,7 @@ export class App {
     onUnlock((u) => this.toast(u));
     queueMicrotask(() => checkAchievements(this.store));
     window.addEventListener('hashchange', () => this.render());
+    this.watchPlayTime();
   }
 
   private applySettings(): void {
@@ -56,6 +58,30 @@ export class App {
     allowRecognition(!s.kid);
     this.watchBreaks(s.kid);
   }
+
+  /** Count time while the app is on screen and somebody is using it, and warn before a daily limit runs out. */
+  private watchPlayTime(): void {
+    const TICK = 15_000;
+    let active = Date.now();
+    let last = Date.now();
+    const touch = (): void => { active = Date.now(); };
+    for (const e of ['pointerdown', 'keydown'] as const) window.addEventListener(e, touch, { passive: true });
+    window.setInterval(() => {
+      const now = Date.now();
+      // a device that slept wakes up with one long gap: count one tick at most
+      const ms = Math.min(now - last, TICK);
+      last = now;
+      if (document.hidden || !this.store.data.started || now - active > IDLE_MS) return;
+      const before = timeLeft(this.store.data);
+      this.store.note((d) => addPlayTime(d, ms));
+      const left = timeLeft(this.store.data);
+      const WARN = 3 * 60_000;
+      if (before !== null && left !== null && before > WARN && left <= WARN) this.toast({ kind: 'quest', emoji: '🥱', label: `${this.store.data.name} is getting sleepy: 3 minutes left today.` });
+    }, TICK);
+  }
+
+  /** The screens still open once a young learner's time for today is up. */
+  private static readonly AFTER_HOURS = new Set(['who', 'settings', 'grownups', 'welcome']);
 
   private breakTimer: number | undefined;
   private breakSince = Date.now();
@@ -115,7 +141,8 @@ export class App {
         return this.go('who');
       }
     }
-    const { name, params } = this.route();
+    const { name: asked, params } = this.route();
+    const name = timeLeft(this.store.data) === 0 && !App.AFTER_HOURS.has(asked) ? 'rest' : asked;
     const f = this.routes.get(name) ?? this.routes.get('map')!;
     this.current?.dispose?.();
     window.speechSynthesis?.cancel?.();

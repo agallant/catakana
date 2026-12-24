@@ -1,4 +1,6 @@
 import { dueIds } from '../core/review';
+import { backupDue } from '../core/playtime';
+import { backupCard } from '../ui/backup';
 import type { App, Screen } from '../ui/app';
 import { h, ruby, s } from '../ui/dom';
 import { LEVELS, LEVEL_BLURB, STOPS, TRANSPORT_EMOJI } from '../data/journey';
@@ -145,6 +147,7 @@ export function mapScreen(app: App): Screen {
         done && up ? h('button', { class: 'btn ghost small', onClick: () => { app.store.update((st) => { st.level = up; }); app.go('map'); } }, `Move up to ${up}`) : null,
       ),
     ),
+    !d.settings.kid && backupDue(d) ? backupCard(app) : null,
     due
       ? h('button', { class: 'btn review-btn', onClick: () => app.go('review') }, '🔁 Today’s review', h('small', null, `${due} ready to see again`))
       : null,
