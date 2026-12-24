@@ -10,6 +10,12 @@ interface Card {
   text: string;
 }
 
+/** Cards are small on a phone, so long words get smaller text ('' | 'long' | 'longer'). */
+export function textSize(text: string): '' | 'long' | 'longer' {
+  const word = Math.max(...text.split(/\s+/).map((w) => [...w].reduce((n, c) => n + (c > '\u2fff' ? 2 : 1), 0)));
+  return word > 8 || text.length > 14 ? 'longer' : word > 4 || text.length > 5 ? 'long' : '';
+}
+
 /** Memory match: flip cards to pair characters with their sounds. */
 export const pairsGame: GameDef = {
   id: 'pairs',
@@ -48,7 +54,7 @@ export const pairsGame: GameDef = {
     const cols = 4;
     const grid = h('div', { class: 'pairs-grid', style: `grid-template-columns: repeat(${cols}, 1fr)` });
     cards.forEach((card) => {
-      const el = h('button', { class: 'pcard' }, h('span', { class: 'pcard-back' }, '🐾'), h('span', { class: `pcard-front ${card.face === 'jp' ? 'jp' : ''}` }, card.text));
+      const el = h('button', { class: 'pcard' }, h('span', { class: 'pcard-back' }, '🐾'), h('span', { class: `pcard-front ${card.face === 'jp' ? 'jp' : ''} ${textSize(card.text)}`, lang: card.face === 'jp' ? 'ja' : 'en' }, card.text));
       el.addEventListener('click', async () => {
         if (busy || el.classList.contains('open') || el.classList.contains('done')) return;
         el.classList.add('open');

@@ -1,5 +1,5 @@
-# Required check: "CI". Typechecks, lints, tests and builds the app through package.json scripts,
-# so it works with any bundler or test runner. See "CI contract" in CLAUDE.md.
+# Required check: "CI". Typechecks, lints, tests, builds and smoke-tests the app through
+# package.json scripts, so it works with any bundler or test runner. See "CI contract" in CLAUDE.md.
 name: CI
 
 on:
@@ -72,3 +72,11 @@ jobs:
           BASE_PATH="$(.github/scripts/base-path.sh)"
           export BASE_PATH
           .github/scripts/check-build.sh "$BUILD_DIR"
+
+      # Opens every screen of the build in the Chrome that ubuntu-latest already has.
+      - name: Smoke test
+        if: steps.setup.outputs.has-project == 'true'
+        run: |
+          BASE_PATH="$(.github/scripts/base-path.sh)"
+          export BASE_PATH
+          .github/scripts/run-script.sh smoke

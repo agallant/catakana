@@ -1,39 +1,199 @@
-// Local smoke test: walks the main flow in headless Chromium and saves screenshots.
-// Usage: CHROMIUM_PATH=... node scripts/smoke.mjs [baseUrl] [outDir]
-import { chromium, devices } from 'playwright';
-const base = process.argv[2] ?? 'http://localhost:4173/';
-const out = process.argv[3] ?? '/tmp/shots';
-import { mkdirSync } from 'node:fs';
-mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-await page.goto(base);
-await page.screenshot({ path: `${out}/1-welcome.png` });
-await page.click('text=Start the journey');
-await page.waitForTimeout(500);
-await page.screenshot({ path: `${out}/2-travel.png` });
-await page.click('text=/Arrive in/');
-await page.waitForTimeout(300);
-await page.screenshot({ path: `${out}/3-stop.png`, fullPage: true });
-await page.click('text=Start lesson');
-await page.waitForTimeout(300);
-await page.screenshot({ path: `${out}/4-lesson.png` });
-for (let i = 0; i < 5; i++) { await page.click('text=/Next ▶/'); await page.waitForTimeout(100); }
-await page.waitForTimeout(300);
-for (const game of ['sushi', 'pairs', 'trace', 'listen', 'typing']) {
-  await page.goto(`${base}#/play/tokyo/${game}/1`);
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${out}/5-${game}.png` });
+// Browser smoke test: opens every screen and every game of the built app at phone width and fails
+// on script errors, empty screens, games that don't start, sideways scrolling and unnamed buttons.
+// It also plays a first visit from the welcome screen to a finished round, and opens the app offline.
+//
+//   npm run build && npm run smoke              check everything
+//   npm run smoke -- --shots <dir>              also save a screenshot of each screen
+//
+// Uses Playwright's own Chromium when it is installed, else the Chrome on the machine (as in CI).
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+
+const root = join(import.meta.dirname, '..');
+const at = process.argv.indexOf('--shots');
+const shots = at > 0 ? (process.argv[at + 1] ?? 'shots') : null;
+if (shots) mkdirSync(shots, { recursive: true });
+
+// Read from the source, so a new game or place is covered without touching this file.
+const games = readdirSync(join(root, 'src/games'))
+  .map((f) => /: GameDef = \{\s*id: '(\w+)'/.exec(readFileSync(join(root, 'src/games', f), 'utf8'))?.[1])
+  .filter((id) => id !== undefined);
+const stops = [...readFileSync(join(root, 'src/data/journey.ts'), 'utf8').matchAll(/\bid: '(\w+)'/g)].map((m) => m[1]);
+const last = stops.at(-1);
+const catalog = /GAMES[^=]*= \[([^\]]*)\]/.exec(readFileSync(join(root, 'src/games/index.ts'), 'utf8'))?.[1].match(/\w+/g) ?? [];
+if (!games.length || games.length !== catalog.length) throw new Error(`Found ${games.length} games in src/games, but src/games/index.ts lists ${catalog.length}.`);
+if (stops.length < 60) throw new Error(`Found only ${stops.length} places in the source.`);
+
+const screens = [
+  'map', 'dojo', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
+  'stop/tokyo', `stop/${last}`, 'stop/hakodate/hakodate', 'lesson/tokyo', 'lesson/hakodate', `lesson/${last}`,
+  'travel/hakodate', 'explore/kyoto', 'explore/hakodate', 'trivia/kyoto',
+  'play/tokyo/sushi/1', 'play/tokyo/trace/1', 'play/kanazawa/particles/1',
+];
+// every place, in the normal mode only: they share one layout
+const places = stops.flatMap((s) => [`stop/${s}`, `explore/${s}`]);
+const routes = [...screens, ...games.flatMap((g) => [1, 2, 3].map((level) => `play/${last}/${g}/${level}`))];
+
+const MODES = {
+  normal: {},
+  'young learner': { kid: true },
+  'larger text': { bigText: true },
+};
+
+const save = (settings) => ({
+  v: 1,
+  started: true,
+  name: 'Tama',
+  level: 'N1',
+  fish: 500,
+  stops: Object.fromEntries(stops.map((s) => [s, 2])),
+  stamps: stops,
+  settings: { sound: false, music: false, ...settings },
+});
+
+const WIDTH = 360;
+const problems = [];
+const report = (where, what) => problems.push(`${where}: ${what}`);
+
+const server = await preview({ root, logLevel: 'error', preview: { port: 0, host: '127.0.0.1' } });
+const base = server.resolvedUrls.local[0] ?? server.resolvedUrls.network[0];
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
+
+/** A phone-sized page whose script errors are reported against whatever `where()` says is on screen. */
+async function open(where, options = {}, seed = null) {
+  const context = await browser.newContext({ viewport: { width: WIDTH, height: 740 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', ...options });
+  // the same questions every run, so a failure can be repeated and a pass isn't luck
+  await context.addInitScript(() => {
+    let n = 42;
+    Math.random = () => {
+      n = (n + 0x6d2b79f5) | 0;
+      let t = Math.imul(n ^ (n >>> 15), 1 | n);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  });
+  if (seed) await context.addInitScript((s) => { if (!localStorage.getItem('catakana.save.v1')) localStorage.setItem('catakana.save.v1', s); }, JSON.stringify(seed));
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on('pageerror', (e) => report(where(), `script error: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && report(where(), `console error: ${m.text()}`));
+  return page;
 }
-await page.goto(`${base}#/map`); await page.waitForTimeout(300);
-await page.screenshot({ path: `${out}/6-map.png`, fullPage: true });
-await page.goto(`${base}#/dojo`); await page.waitForTimeout(300);
-await page.screenshot({ path: `${out}/7-dojo.png`, fullPage: true });
-await page.goto(`${base}#/cats`); await page.waitForTimeout(300);
-await page.screenshot({ path: `${out}/8-cats.png`, fullPage: true });
-console.log('errors:', errors);
-await browser.close();
+
+async function visit(page, route, label) {
+  const name = route.split('/')[0];
+  await page.evaluate((r) => { location.hash = `#/${r}`; }, route);
+  const shown = await page.waitForFunction((n) => document.body.dataset.screen === n, name, { timeout: 5000 }).catch(() => null);
+  if (!shown) return report(label, `shows "${await page.evaluate(() => document.body.dataset.screen)}" instead`);
+  // a game may wait for lazy data (stroke order) before its first question; if none comes, that is reported below
+  if (name === 'play') await page.waitForFunction(() => document.querySelector('main .game-body')?.childElementCount, null, { timeout: 5000 }).catch(() => null);
+  // whatever the screen does right after it opens (a script error, a jump elsewhere) counts too
+  await page.waitForTimeout(250);
+  const seen = await page.evaluate(() => {
+    const main = document.querySelector('main');
+    const named = (b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim() || b.title;
+    return {
+      screen: document.body.dataset.screen,
+      text: main.textContent.trim().length,
+      game: (main.querySelector('.game-body')?.childElementCount ?? 0) > 0,
+      width: document.documentElement.scrollWidth,
+      // cards hide what doesn't fit, so this never shows up as sideways scrolling
+      cut: [...document.querySelectorAll('.pcard-front')].filter((c) => c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight).map((c) => c.textContent),
+      // empty answer slots are blank by design until a tile is placed
+      unnamed: [...document.querySelectorAll('button, a')].filter((b) => !named(b) && !b.classList.contains('slot')).map((b) => b.className || b.tagName),
+    };
+  });
+  if (seen.screen !== name) report(label, `left for "${seen.screen}"`);
+  else if (name === 'play' && !seen.game) report(label, 'the game did not start');
+  else if (seen.text < 3) report(label, 'the screen is empty');
+  // compared with the real width: innerWidth grows with the content on an emulated phone
+  if (seen.width > WIDTH + 1) report(label, `scrolls sideways by ${seen.width - WIDTH}px`);
+  if (seen.cut.length) report(label, `cards cut off: ${seen.cut.join(', ')}`);
+  if (seen.unnamed.length) report(label, `buttons without a name: ${[...new Set(seen.unnamed)].join(', ')}`);
+  if (shots) await page.screenshot({ path: join(shots, `${label.replace(/\W+/g, '-')}.png`), fullPage: true });
+}
+
+async function tour() {
+  const queue = Object.entries(MODES).flatMap(([mode, settings]) => {
+    // two workers per mode
+    const half = Math.ceil(routes.length / 2);
+    return [routes.slice(0, half), routes.slice(half)].map((part) => ({ mode, settings, part }));
+  });
+  for (let i = 0; i < places.length; i += 40) queue.push({ mode: 'normal', settings: {}, part: places.slice(i, i + 40) });
+  const worker = async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      let label = `${job.mode}, start`;
+      const page = await open(() => label, {}, save(job.settings));
+      await page.goto(base);
+      for (const route of job.part) {
+        label = `${job.mode}, ${route}`;
+        await visit(page, route, label);
+      }
+      await page.context().close();
+    }
+  };
+  await Promise.all(Array.from({ length: queue.length }, worker));
+}
+
+/** A new player: welcome, travel, first lesson, then one whole round of Sushi Belt. */
+async function firstVisit() {
+  let step = 'welcome';
+  const page = await open(() => `first visit, ${step}`);
+  const button = (name) => page.getByRole('button', { name });
+  try {
+    await page.goto(base);
+    await button(/Start the journey/).click();
+    step = 'travel';
+    await button(/Arrive in/).click();
+    step = 'lesson';
+    await button(/Start lesson/).first().click();
+    await button(/Next/).click();
+    step = 'round';
+    await page.evaluate(() => { location.hash = '#/play/tokyo/sushi/1'; });
+    // tap the first free plate until the round ends (it ends early when the hearts run out)
+    const done = page.locator('.results');
+    for (let i = 0; i < 12 && !(await done.isVisible()); i++) {
+      await page.locator('.belt:not(:has(.right)) .plate').first().or(done).first().click({ force: true });
+      await page.locator('.belt:not(:has(.right)) .plate').first().or(done).first().waitFor();
+    }
+    await done.waitFor();
+    step = 'saved';
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('catakana.save.v1') ?? '{}'));
+    if (saved.stats?.rounds !== 1) report('first visit', 'the finished round was not saved');
+  } catch (e) {
+    report(`first visit, ${step}`, String(e.message).split('\n')[0]);
+  }
+  await page.context().close();
+}
+
+/** After one visit the app opens with no network. */
+async function offline() {
+  const page = await open(() => 'offline', { serviceWorkers: 'allow' });
+  try {
+    await page.goto(base);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.getByRole('button', { name: /Start the journey/ }).waitFor();
+  } catch (e) {
+    report('offline', String(e.message).split('\n')[0]);
+  }
+  await page.context().close();
+}
+
+const began = Date.now();
+try {
+  await Promise.all([tour(), firstVisit(), offline()]);
+} finally {
+  await browser.close();
+  await server.close();
+}
+const visits = routes.length * Object.keys(MODES).length + places.length;
+if (problems.length) {
+  console.error(`✗ ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${[...new Set(problems)].map((p) => `  ${p}`).join('\n')}`);
+  process.exitCode = 1;
+} else {
+  console.log(`✓ ${visits} screens (${routes.length} in ${Object.keys(MODES).length} modes, ${places.length} for places), a first visit and offline, in ${Math.round((Date.now() - began) / 1000)}s`);
+}
