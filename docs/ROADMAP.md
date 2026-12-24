@@ -47,7 +47,7 @@ Tiers: Kana → N5 → N4 → N3 → N2 → N1. Everything runs client-side, off
 | M16 | **Why was that wrong?** – after a miss the games say why in a line (the verb, adjective, counter or time rule, what the word you picked means, which word-car was out of place…) and wait for a tap, so there is time to read it. Neko Pairs explains briefly and moves on by itself, and Paw Painting and Shadow Cat keep their own feedback. The placement result lists what to work on, with a game for each, and every question you missed | done |
 | M17 | **Grown-up corner** – minutes played per day for every player over the last week, an optional daily limit for young learners (a warning 3 minutes before, the round in progress can be finished, and a grown-up can allow 10 more), and a monthly reminder to save a backup | done |
 | M18 | **A built-in voice** – recordings of everything the app says (about 4,900 clips, one download per level) for devices with no Japanese voice; downloaded only when needed, then kept for offline use, and selectable in Settings on any device | done |
-| M19 | **Your language** – the app’s menus and instructions in languages other than English | planned |
+| M19 | **Your language** – menus, instructions and the reasons behind answers in Spanish as well as English; follows the device, changeable in Settings. A new language is one dictionary file (`src/i18n`) | done |
 
 ## Design principles
 - Offline-first; no accounts, no tracking; progress lives in localStorage with export/import.
@@ -62,4 +62,5 @@ Tiers: Kana → N5 → N4 → N3 → N2 → N1. Everything runs client-side, off
 - New Japanese that is said aloud needs a new recording (`scripts/voice/README.md`).
 - Kanji: 612 are taught, while N1 expects about 2,000. More need stroke data, readings and example words.
 - Pitch accent isn't shown anywhere yet.
-- The lesson content has had no review by a native speaker.
+- The lesson content and the Spanish translation have had no review by a native speaker.
+- Word meanings, sentence translations, stories, travel notes and grammar notes are in English in every language.

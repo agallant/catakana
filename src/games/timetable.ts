@@ -1,3 +1,4 @@
+import { explain } from '../i18n';
 import { h } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { onEnter, recordAnswer, shell, startingLives } from './common';
@@ -70,7 +71,7 @@ function datePuzzle(level: number): Puzzle {
 
 /** “1 hour”, “3 weeks”: the duration in English, singular for one. */
 export function durationEnglish(unit: DurationUnit, n: number): string {
-  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+  return explain(`${n} ${unit}${n === 1 ? '' : 's'}`);
 }
 const DURATION_EMOJI: Record<string, string> = { hour: '⏱️', week: '🗓️', month: '🌙', year: '🎍' };
 

@@ -1,3 +1,4 @@
+import { explain } from '../i18n';
 import { h } from '../ui/dom';
 import type { GameDef, GameContext, Item } from './types';
 import { recordAnswer, shell, startingLives } from './common';
@@ -86,7 +87,7 @@ export const stationGame: GameDef = {
             lives--;
             sh.setLives(lives);
           }
-          await sh.settle(ok, 800, `${st.reading} is ${st.en}.${ok ? '' : ` You picked ${c.reading}, ${c.en}.`}`);
+          await sh.settle(ok, 800, explain(`${st.reading} is ${st.en}.${ok ? '' : ` You picked ${c.reading}, ${c.en}.`}`));
           idx++;
           void next();
         });

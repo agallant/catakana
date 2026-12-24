@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { h, say } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -111,11 +111,11 @@ export const roleplayGame: GameDef = {
             onClick: async (e: Event) => {
               if (locked) return;
               const btn = e.currentTarget as HTMLButtonElement;
-              btn.textContent = '🎤 Listening…';
+              say(btn, '🎤 Listening…');
               const heard = await recognizeOnce();
               const said = matchSpoken(heard, order);
               if (said) void answer(said, buttons[order.indexOf(said)]);
-              else btn.textContent = '🎤 Didn’t catch that — try again or tap';
+              else say(btn, '🎤 Didn’t catch that — try again or tap');
             },
           }, '🎤 Say your reply')
         : null;

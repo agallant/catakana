@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h, ruby, sleep } from '../ui/dom';
+import { h, ruby, sleep, say } from '../ui/dom';
 import { ALL_KANA } from '../data/kana';
 import { LEVELS, LEVEL_BLURB, STOPS } from '../data/journey';
 import { sfx } from '../core/audio';
@@ -216,7 +216,7 @@ export function placementScreen(app: App): Screen {
           else if (n === picked) b.classList.add('wrong');
         });
         (ok ? sfx.correct : sfx.wrong)();
-        if (q.note && !ok) note.textContent = q.note;
+        if (q.note && !ok) say(note, q.note);
         await sleep(ok ? 450 : q.note ? 1300 : 700);
         if (!root.isConnected) return;
         i++;

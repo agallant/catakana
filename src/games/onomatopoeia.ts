@@ -1,3 +1,4 @@
+import { explain } from '../i18n';
 import { h, ruby } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
@@ -86,7 +87,7 @@ export const onomatopoeiaGame: GameDef = {
           h('div', { class: 'muted' }, o.exEn),
         );
         void ctx.speak(readingOf(filled));
-        await sh.settle(ok, 1800, `${o.word} is “${o.en}”.${picked ? ` ${picked.word} is “${picked.en}”.` : ''}`);
+        await sh.settle(ok, 1800, explain(`${o.word} is “${o.en}”.${picked ? ` ${picked.word} is “${picked.en}”.` : ''}`));
         idx++;
         next();
       };

@@ -16,6 +16,9 @@ more, from complete beginner up to JLPT N1 — through repeatable cat-themed min
 - **Levels**: every place is open from the start. Pick a study level (Kana, N5, N4, N3, N2 or N1) on the map or at any place, and the lessons and games there come from that level's own track. A harder level never skips a place; the placement test (any time, from Settings or the map) just suggests where to start.
 - **Players**: up to six players per device, each with their own cat, progress and settings. The app asks who is
   playing when it opens. Add, switch and remove players in Settings.
+- **Languages**: menus and instructions in English and Spanish, following the device (Settings → Language). Text is written
+  in English in the code and translated where it reaches the page; `src/i18n/index.ts` explains how, and
+  `tests/i18n.test.ts` fails when a translation is missing.
 - **Built-in voice**: devices with no Japanese voice of their own use recordings that ship with the app, downloaded one
   level at a time when first needed and then kept for offline use. How they are made: `scripts/voice/README.md`.
 - **Grown-up corner** (Settings): minutes played per day for each player, an optional daily limit for young learners,

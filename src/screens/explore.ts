@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h, ruby } from '../ui/dom';
+import { h, ruby, say } from '../ui/dom';
 import { STOP_BY_ID, STOPS } from '../data/journey';
 import { CULTURE } from '../data/culture';
 import { sfx, speak } from '../core/audio';
@@ -19,7 +19,7 @@ export function exploreScreen(app: App, params: string[]): Screen {
     if (owned) return;
     if (d.fish < c.souvenir.cost) {
       sfx.wrong();
-      msg.textContent = `You need 🐟${c.souvenir.cost - d.fish} more fish. Play some games!`;
+      say(msg, `You need 🐟${c.souvenir.cost - d.fish} more fish. Play some games!`);
       return;
     }
     if (!app.store.buy('souvenirs', stop.id, c.souvenir.cost)) return app.render();

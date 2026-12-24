@@ -1,3 +1,4 @@
+import { explain, tr } from '../i18n';
 import { h } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { onEnter, recordAnswer, shell, startingLives } from './common';
@@ -82,9 +83,9 @@ export const countingGame: GameDef = {
         'div',
         { class: 'prompt' },
         h('div', { class: 'count-pile', 'aria-label': `${n} ${noun}` }, Array.from({ length: n }, () => h('span', null, emoji))),
-        h('div', { class: 'prompt-romaji' }, `How many ${noun}?`),
+        h('div', { class: 'prompt-romaji' }, explain(`How many ${noun}?`)),
         // level 3 leaves out the counter: pick it from what is being counted
-        ctx.level === 3 ? null : h('div', { class: 'form-chip' }, `${counter.kanji} · ${counter.what}`),
+        ctx.level === 3 ? null : h('div', { class: 'form-chip' }, `${counter.kanji} · ${tr(counter.what)}`),
       );
       if (ctx.level === 3) {
         const input = h('input', { class: 'type-input', type: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Type the count in romaji', placeholder: 'romaji, e.g. sanbiki' });

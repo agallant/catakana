@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { App, Screen } from '../ui/app';
 import { h } from '../ui/dom';
 import { STOP_BY_ID, STOPS, TRANSPORT_EMOJI } from '../data/journey';
@@ -31,7 +32,7 @@ export function travelScreen(app: App, params: string[]): Screen {
       'div',
       { class: 'travel-card' },
       h('h2', null, `${VERB[stop.transport]}…`),
-      h('p', null, `${from} → ${stop.name} ${stop.emoji}`),
+      h('p', null, `${tr(from)} → ${stop.name} ${stop.emoji}`),
       h('p', { class: 'jp lead' }, `${stop.jp}（${stop.reading}）`),
       h('div', { class: 'fact' }, h('strong', null, 'Did you know? '), fact),
       h('div', { class: 'announce jp' }, `まもなく、${stop.reading}です。`),

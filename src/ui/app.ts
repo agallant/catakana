@@ -1,7 +1,8 @@
 import { allowRecognition } from '../core/speech';
 import { breakDue } from '../core/kid';
+import { LANGUAGES, deviceLanguage, language, setLanguage, type Language } from '../i18n';
 import { IDLE_MS, addPlayTime, timeLeft } from '../core/playtime';
-import { Store, level } from '../core/store';
+import { Store, level, type SaveData } from '../core/store';
 import { cancelSpeech, configureAudio, onSpeechFailed, sfx } from '../core/audio';
 import { music, themeFor } from '../core/music';
 import { h } from './dom';
@@ -36,19 +37,31 @@ export class App {
   private routes = new Map<string, ScreenFactory>();
   private chrome = new Set<string>(['map', 'dojo', 'cats', 'settings', 'stop', 'explore', 'passport', 'shop', 'progress']);
 
+  /** resolves once the player's language is loaded; without its file the app starts in English */
+  readonly ready: Promise<boolean>;
+
   constructor(readonly root: HTMLElement) {
     this.askWho = this.store.players().length > 1;
     this.applySettings();
+    this.ready = setLanguage(App.languageOf(this.store.data.settings));
     this.store.subscribe(() => {
       this.applySettings();
+      // another player may read another language
+      const wanted = App.languageOf(this.store.data.settings);
+      if (wanted !== language()) void setLanguage(wanted).then((ok) => ok && this.render());
       this.renderHud();
     });
     root.replaceChildren(this.hud, this.main, this.nav, this.toasts);
     onUnlock((u) => this.toast(u));
     onSpeechFailed(() => this.speechNotice());
-    queueMicrotask(() => checkAchievements(this.store));
+    void this.ready.then(() => checkAchievements(this.store));
     window.addEventListener('hashchange', () => this.render());
     this.watchPlayTime();
+  }
+
+  /** The language this player reads: their choice, else the device's. */
+  static languageOf(s: SaveData['settings']): Language {
+    return Object.hasOwn(LANGUAGES, s.language) ? (s.language as Language) : deviceLanguage();
   }
 
   private applySettings(): void {

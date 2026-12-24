@@ -41,6 +41,7 @@ const MODES = {
   normal: {},
   'young learner': { kid: true },
   'larger text': { bigText: true },
+  'in Spanish': { language: 'es' },
 };
 
 const save = (settings) => ({

@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+
 type Child = Node | string | number | false | null | undefined | Child[];
 type Props = Record<string, unknown> & { class?: string; style?: Partial<CSSStyleDeclaration> | string };
 
@@ -7,8 +9,11 @@ function append(el: Element, child: Child): void {
   if (child === null || child === undefined || child === false) return;
   if (Array.isArray(child)) child.forEach((c) => append(el, c));
   else if (child instanceof Node) el.appendChild(child);
-  else el.appendChild(document.createTextNode(String(child)));
+  else el.appendChild(document.createTextNode(typeof child === 'string' ? tr(child) : String(child)));
 }
+
+/** attributes people read or hear */
+const SPOKEN = new Set(['aria-label', 'placeholder', 'title', 'alt']);
 
 function apply(el: Element, props: Props | null): void {
   if (!props) return;
@@ -21,7 +26,7 @@ function apply(el: Element, props: Props | null): void {
     } else if (k.startsWith('on') && typeof v === 'function') {
       el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
     } else if (v === true) el.setAttribute(k, '');
-    else el.setAttribute(k, String(v));
+    else el.setAttribute(k, SPOKEN.has(k) ? tr(String(v)) : String(v));
   }
 }
 
@@ -43,6 +48,11 @@ export function s(tag: string, props?: Props | null, ...children: Child[]): SVGE
   apply(el, props ?? null);
   children.forEach((c) => append(el, c));
   return el;
+}
+
+/** Replace an element's text with a message in the player's language. */
+export function say(el: Element, text: string): void {
+  el.textContent = tr(text);
 }
 
 export function clear(el: Element): void {

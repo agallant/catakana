@@ -26,6 +26,8 @@ export interface Settings {
   musicVolume: number;
   speech: boolean;
   speechRate: number;
+  /** menus and instructions; '' follows the device */
+  language: string;
   /** always use the app's own recorded voice, even when the device has a Japanese one */
   builtinVoice: boolean;
   reduceMotion: boolean;
@@ -113,7 +115,7 @@ export function defaultSave(): SaveData {
     backup: { at: 0, later: 0 },
     skills: {},
     achievements: [],
-    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, builtinVoice: false, reduceMotion: false, bigText: false, kid: false, dailyLimit: 0 },
+    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, builtinVoice: false, language: '', reduceMotion: false, bigText: false, kid: false, dailyLimit: 0 },
     stats: { rounds: 0, correct: 0, wrong: 0, playMs: 0 },
     started: false,
   };
