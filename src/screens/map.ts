@@ -153,6 +153,7 @@ export function mapScreen(app: App): Screen {
       { class: 'level-card' },
       h('h3', null, 'Your level ', h('span', { class: 'chips' }, LEVELS.map((l) => h('button', { class: `chip ${l === level ? 'on' : ''}`, 'aria-pressed': String(l === level), onClick: () => { app.store.update((st) => { st.level = l; }); app.go('map'); } }, l)))),
       h('p', { class: 'small' }, `${level}: ${LEVEL_BLURB[level]}. Every place on the map is open, and every place has lessons and games at every level.`),
+      h('button', { class: 'btn ghost small', onClick: () => app.go('progress') }, '📈 My progress'),
     ),
     seasonCard,
     quests,

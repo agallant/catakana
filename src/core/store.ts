@@ -1,6 +1,7 @@
 import { review, type SrsRecord } from './srs';
 import { LEVELS, type StudyLevel } from '../data/journey';
 import { levelFromProgress } from './curriculum';
+import type { SkillRecord } from './readiness';
 
 export type FuriganaMode = 'always' | 'tap' | 'off';
 
@@ -64,6 +65,8 @@ export interface SaveData {
   daytrips: string[];
   /** today's quest progress */
   daily: { day: string; progress: Record<string, number>; claimed: string[] };
+  /** "<level>:<skill>" -> recent answers, for the progress screen */
+  skills: Record<string, SkillRecord>;
   /** unlocked achievement ids */
   achievements: string[];
   settings: Settings;
@@ -95,6 +98,7 @@ export function defaultSave(): SaveData {
     photos: [],
     daytrips: [],
     daily: { day: '', progress: {}, claimed: [] },
+    skills: {},
     achievements: [],
     settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, reduceMotion: false, bigText: false, kid: false },
     stats: { rounds: 0, correct: 0, wrong: 0, playMs: 0 },
@@ -486,7 +490,7 @@ function sanitize(p: Record<string, unknown>): SaveData {
   const assign = <K extends keyof SaveData>(k: K, ok: (v: unknown) => boolean): void => {
     if (ok(p[k])) out[k] = p[k] as SaveData[K];
   };
-  const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+  const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
   const str = (v: unknown) => typeof v === 'string';
   assign('name', str);
   assign('fish', num);
@@ -499,6 +503,7 @@ function sanitize(p: Record<string, unknown>): SaveData {
   assign('trivia', isRecord);
   out.level = (LEVELS as string[]).includes(p.level as string) ? (p.level as StudyLevel) : levelFromProgress(out);
   for (const k of ['cats', 'introduced', 'unlockedHats', 'stamps', 'souvenirs', 'owned', 'photos', 'daytrips', 'achievements'] as const) assign(k, isStringArray);
+  if (isRecord(p.skills)) out.skills = Object.fromEntries(Object.entries(p.skills).filter(([, r]) => isRecord(r) && num(r.correct) && num(r.total) && r.correct >= 0 && r.correct <= r.total)) as SaveData['skills'];
   if (isRecord(p.daily) && str(p.daily.day) && isRecord(p.daily.progress) && isStringArray(p.daily.claimed)) out.daily = p.daily as SaveData['daily'];
   if (isRecord(p.look)) out.look = sanitizeLook(p.look);
   if (isRecord(p.settings)) out.settings = { ...base.settings, ...p.settings };

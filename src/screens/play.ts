@@ -9,6 +9,7 @@ import { sfx } from '../core/audio';
 import { collectCat } from '../core/cats';
 import { romajiHints } from '../core/romaji';
 import { track } from '../core/progress';
+import { addRound, skillKey } from '../core/readiness';
 import { unitsOf } from '../core/curriculum';
 
 export function rewards(summary: Summary, level: Level): { stars: 0 | 1 | 2 | 3; fish: number; xp: number } {
@@ -67,6 +68,8 @@ export function playScreen(app: App, params: string[]): Screen {
       app.store.update((d) => {
         d.stats.rounds++;
         d.stats.playMs += Date.now() - started;
+        const key = skillKey(unit.tier, game.skill);
+        d.skills[key] = addRound(d.skills[key], summary.correct, summary.total);
       });
       const before = app.store.data.stops[unit.id] ?? 0;
       if (r.stars > 0) app.store.setStars(unit.id, r.stars);

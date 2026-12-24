@@ -365,3 +365,11 @@ html.kid, html.big-text, html.kid body, html.big-text body { font-size: 19px; }
 .setting input[type=checkbox] { flex: none; }
 .review-btn { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 12px 0; } .review-btn small { font-weight: 600; }
 .review-why { min-height: 6.5em; text-align: center; margin-top: 10px; } .review-why p { margin: 0 0 8px; font-weight: 700; }
+.progress-screen .chips { margin: 0; } .advice p { margin: 0 0 10px; }
+.meter { flex: 1; margin: 12px 0; } .meter-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; } .meter-head span { color: var(--muted); }
+/* one hue in three steps: solid, learning, and the empty track; the numbers are always written beside it */
+.meter-bar { display: flex; gap: 2px; height: 12px; margin-top: 4px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--meter) 16%, var(--card)); }
+.progress-screen { --meter: #14796f; } @media (prefers-color-scheme: dark) { .progress-screen { --meter: #4fd1c1; } }
+.meter-solid { background: var(--meter); } .meter-learning { background: color-mix(in srgb, var(--meter) 50%, var(--card)); }
+.meter-key .key { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -1px; }
+.skill-row { display: flex; align-items: center; gap: 12px; }
