@@ -8,6 +8,7 @@ import { phrasesThrough } from '../games/shadow';
 import { GAMES } from '../games';
 import { gameList } from '../ui/gamelist';
 import { speak } from '../core/audio';
+import { dueIds } from '../core/review';
 import { mastery, isDue } from '../core/srs';
 import { STOPS } from '../data/journey';
 
@@ -111,13 +112,16 @@ export function dojoScreen(app: App): Screen {
 
   const level = getLevel();
   const stop = STOPS[idx]!;
-  const dueCount = [...learned].filter((id) => isDue(d.srs[id]) && d.srs[id]).length;
+  const dueCount = dueIds(d.srs).length;
 
   const el = h(
     'div',
     { class: 'screen dojo' },
     h('h2', null, '🐾 Practice dojo'),
-    h('p', { class: 'hint' }, dueCount ? `${dueCount} characters are ready for review.` : 'Pick a game to review everything you have learned so far.'),
+    dueCount
+      ? h('button', { class: 'btn review-btn', onClick: () => app.go('review') }, '🔁 Today’s review', h('small', null, `${dueCount} ready to see again`))
+      : null,
+    h('p', { class: 'hint' }, 'Pick a game to practise everything you have learned so far.'),
     gameList(GAMES.filter((g) => g.available?.(idx) ?? true), (g) =>
       h('button', { class: 'game-card', onClick: () => app.go(`play/${stop.id}/${g.id}/${level}/review`) }, h('span', { class: 'game-emoji' }, g.emoji), h('span', { class: 'game-info' }, h('strong', null, g.name), h('small', null, g.blurb)), h('span', { class: `skill skill-${g.skill}` }, g.skill)),
     ),

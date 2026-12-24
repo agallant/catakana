@@ -4,7 +4,7 @@ import { STOPS } from '../src/data/journey';
 import { kanaToRomaji } from '../src/data/kana';
 import { kanjiSignMode, readableStations } from '../src/games/station';
 import { triviaFor } from '../src/screens/trivia';
-import { readingOf } from '../src/screens/explore';
+import { readingOf } from '../src/core/furigana';
 import { romajiHints, ROMAJI_FADE_STOP } from '../src/core/romaji';
 import { defaultSave } from '../src/core/store';
 

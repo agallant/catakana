@@ -5,7 +5,7 @@ import { STOP_BY_ID } from '../data/journey';
 import { catSvg } from '../ui/cat';
 import { sfx, speak } from '../core/audio';
 import { getPref, setPref } from '../core/prefs';
-import { readingOf } from './explore';
+import { readingOf } from '../core/furigana';
 import { track } from '../core/progress';
 import { SEASONAL_TREATS, eventDates, eventEnd, eventFor, eventOfTreat } from '../data/seasons';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STORIES } from '../src/data/stories';
 import { STOP_BY_ID } from '../src/data/journey';
-import { readingOf } from '../src/screens/explore';
+import { readingOf } from '../src/core/furigana';
 import { nextStory, storiesThrough } from '../src/games/story';
 
 describe('stories', () => {

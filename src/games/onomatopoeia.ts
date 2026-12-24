@@ -5,7 +5,7 @@ import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
 import { ONO_BLANK, ONOMATOPOEIA, type Ono } from '../data/onomatopoeia';
 import { STOPS } from '../data/journey';
-import { readingOf } from '../screens/explore';
+import { readingOf } from '../core/furigana';
 
 export function onoThrough(stopIndex: number): Ono[] {
   return ONOMATOPOEIA.filter((o) => {

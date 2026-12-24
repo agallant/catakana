@@ -27,7 +27,7 @@ if (!games.length || games.length !== catalog.length) throw new Error(`Found ${g
 if (stops.length < 60) throw new Error(`Found only ${stops.length} places in the source.`);
 
 const screens = [
-  'map', 'dojo', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
+  'map', 'review', 'dojo', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
   'stop/tokyo', `stop/${last}`, 'stop/hakodate/hakodate', 'lesson/tokyo', 'lesson/hakodate', `lesson/${last}`,
   'travel/hakodate', 'explore/kyoto', 'explore/hakodate', 'trivia/kyoto',
   'play/tokyo/sushi/1', 'play/tokyo/trace/1', 'play/kanazawa/particles/1',
@@ -50,6 +50,8 @@ const save = (settings) => ({
   fish: 500,
   stops: Object.fromEntries(stops.map((s) => [s, 2])),
   stamps: stops,
+  // one thing to review from several kinds of practice
+  srs: Object.fromEntries(['h:あ', 'k:ア', 'kj:人', 'particle:wa-cat', 'count:hiki:3', 'time:4:30', 'ono:nya', 's:tokyo:0', 'p:hello'].map((id) => [id, { box: 1, due: 0, seen: 1, correct: 1, wrong: 0, last: 0 }])),
   settings: { sound: false, music: false, ...settings },
 });
 
@@ -106,7 +108,7 @@ async function visit(page, route, label) {
     };
   });
   if (seen.screen !== name) report(label, `left for "${seen.screen}"`);
-  else if (name === 'play' && !seen.game) report(label, 'the game did not start');
+  else if (['play', 'review'].includes(name) && !seen.game) report(label, 'the game did not start');
   else if (seen.text < 3) report(label, 'the screen is empty');
   // compared with the real width: innerWidth grows with the content on an emulated phone
   if (seen.width > WIDTH + 1) report(label, `scrolls sideways by ${seen.width - WIDTH}px`);

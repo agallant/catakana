@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ADJECTIVES, ADJ_FORM_UNLOCK, conjugateAdj, wrongAdjForms, type AdjForm } from '../src/core/adjectives';
 import { adjFormsAt } from '../src/games/kitchen';
 import { STOP_BY_ID, STOPS } from '../src/data/journey';
-import { readingOf } from '../src/screens/explore';
+import { readingOf } from '../src/core/furigana';
 
 const adj = (r: string) => ADJECTIVES.find((a) => a.reading === r)!;
 

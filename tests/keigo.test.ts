@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KEIGO, keigoDistractors, keigoRounds } from '../src/data/keigo';
 import { STOP_BY_ID, STOPS } from '../src/data/journey';
-import { readingOf } from '../src/screens/explore';
+import { readingOf } from '../src/core/furigana';
 import { keigoThrough } from '../src/games/keigo';
 
 describe('keigo', () => {

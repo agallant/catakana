@@ -3,14 +3,10 @@ import { h, ruby } from '../ui/dom';
 import { STOP_BY_ID, STOPS } from '../data/journey';
 import { CULTURE } from '../data/culture';
 import { sfx, speak } from '../core/audio';
+import { readingOf } from '../core/furigana';
 import { triviaFor } from './trivia';
 import { checkAchievements, track } from '../core/progress';
 import { DAY_TRIPS, DAY_TRIP_FISH } from '../data/daytrips';
-
-/** Strip {kanji|kana} markup down to kana for speech. */
-export function readingOf(markup: string): string {
-  return markup.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
-}
 
 /** Sightseeing at a stop: landmarks with Japanese names, a souvenir shop, and a trivia challenge. */
 export function exploreScreen(app: App, params: string[]): Screen {

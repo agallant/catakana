@@ -116,4 +116,8 @@ describe('durations', () => {
       }
     }
   });
+
+  it('never builds a wrong answer from a number it has no word for', () => {
+    for (const u of DURATION_UNITS) for (let n = 1; n <= DURATION_MAX[u]; n++) expect(durationDistractors(u, n).join()).not.toContain('undefined');
+  });
 });

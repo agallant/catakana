@@ -5,7 +5,7 @@ import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
 import { KEIGO, keigoDistractors, keigoRounds, type KeigoRound } from '../data/keigo';
 import { STOPS } from '../data/journey';
-import { readingOf } from '../screens/explore';
+import { readingOf } from '../core/furigana';
 
 export function keigoThrough(stopIndex: number) {
   return KEIGO.filter((v) => {
