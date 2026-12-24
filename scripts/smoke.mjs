@@ -158,6 +158,10 @@ async function firstVisit() {
     const done = page.locator('.results');
     for (let i = 0; i < 12 && !(await done.isVisible()); i++) {
       await page.locator('.belt:not(:has(.right)) .plate').first().or(done).first().click({ force: true });
+      // a miss waits for a tap
+      const gotIt = button(/Got it/);
+      await page.locator('.belt:not(:has(.right)) .plate').first().or(done).or(gotIt).first().waitFor();
+      if (await gotIt.isVisible()) await gotIt.click();
       await page.locator('.belt:not(:has(.right)) .plate').first().or(done).first().waitFor();
     }
     await done.waitFor();

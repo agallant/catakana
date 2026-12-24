@@ -11,6 +11,7 @@ import { SCENES } from '../data/roleplay';
 import { PHRASES } from '../data/phrases';
 import { ADJECTIVES, ADJ_FORM_LABEL, conjugateAdj, wrongAdjForms, type AdjForm } from './adjectives';
 import { conjugate, FORM_LABEL, wrongForms, type Form } from './conjugate';
+import { adjectiveWhy, counterWhy, dateWhy, durationWhy, keigoWhy, timeWhy, verbWhy } from './explain';
 import { readingOf } from './furigana';
 import { wordItem, withKnownKanji } from './items';
 import { sentencesThrough } from './sentences';
@@ -123,8 +124,7 @@ function keigo(id: string): Draft | null {
   const r = KEIGO_ROUNDS.find((o) => o.id === id);
   if (!r) return null;
   const guest = r.dir === 'sonkei';
-  const why = `${readingOf(r.use.form)} is the ${guest ? 'respectful form, for what a guest does' : 'humble form, for what you do yourself'}.`;
-  return { ask: guest ? 'The guest acts: which is respectful?' : 'You act: which is humble?', prompt: r.use.ex, clue: r.use.en, sentence: true, right: r.use.form, wrong: keigoDistractors(r, 3), jp: true, why, say: readingOf(r.use.ex.replace('＿＿', r.use.form)) };
+  return { ask: guest ? 'The guest acts: which is respectful?' : 'You act: which is humble?', prompt: r.use.ex, clue: r.use.en, sentence: true, right: r.use.form, wrong: keigoDistractors(r, 3), jp: true, why: keigoWhy(r), say: readingOf(r.use.ex.replace('＿＿', r.use.form)) };
 }
 
 function ono(id: string): Draft | null {
@@ -138,21 +138,21 @@ function count(id: string, n: number): Draft | null {
   const right = c?.readings[n - 1]?.[0];
   if (!c || !right) return null;
   const [emoji, noun] = c.things[0]!;
-  return { ask: 'How do you count these?', prompt: written(c, n), clue: `${emoji} × ${n} (${noun})`, right, wrong: others(right, counterDistractors(c, n)), jp: true, why: `${written(c, n)} is read ${right}. ${c.kanji} counts ${c.what}.`, say: right };
+  return { ask: 'How do you count these?', prompt: written(c, n), clue: `${emoji} × ${n} (${noun})`, right, wrong: others(right, counterDistractors(c, n)), jp: true, why: counterWhy(c, n), say: right };
 }
 
 function verb(reading: string, form: Form): Draft | null {
   const w = ALL_WORDS.find((o) => o.reading === reading && o.en.startsWith('to '));
   if (!w || !(form in FORM_LABEL)) return null;
   const right = conjugate(reading, form);
-  return { ask: `Change it to: ${FORM_LABEL[form]}`, prompt: reading, clue: w.en, right, wrong: others(right, wrongForms(reading, form)), jp: true, why: `${reading} → ${right}`, say: right };
+  return { ask: `Change it to: ${FORM_LABEL[form]}`, prompt: reading, clue: w.en, right, wrong: others(right, wrongForms(reading, form)), jp: true, why: verbWhy(reading, form), say: right };
 }
 
 function adjective(reading: string, form: AdjForm): Draft | null {
   const a = ADJECTIVES.find((o) => o.reading === reading);
   if (!a || !(form in ADJ_FORM_LABEL)) return null;
   const right = conjugateAdj(a, form);
-  return { ask: `Change it to: ${ADJ_FORM_LABEL[form]}`, prompt: a.jp, clue: a.en, right, wrong: others(right, wrongAdjForms(a, form)), jp: true, why: `${a.reading} → ${right}`, say: right };
+  return { ask: `Change it to: ${ADJ_FORM_LABEL[form]}`, prompt: a.jp, clue: a.en, right, wrong: others(right, wrongAdjForms(a, form)), jp: true, why: adjectiveWhy(a, form), say: right };
 }
 
 /** Every reading a clock time, date or duration accepts, and the usual slips. */
@@ -162,17 +162,17 @@ function clock(kind: string, a: string, b: string): Draft | null {
     const unit = a as DurationUnit;
     if (!DURATION_KANJI[unit]) return null;
     const right = durationReadings(unit, n)[0]!;
-    return { ask: 'How do you say this length of time?', prompt: `${n}${DURATION_KANJI[unit]}`, right, wrong: others(right, durationDistractors(unit, n)), jp: true, why: `${n}${DURATION_KANJI[unit]} is ${right}.`, say: right };
+    return { ask: 'How do you say this length of time?', prompt: `${n}${DURATION_KANJI[unit]}`, right, wrong: others(right, durationDistractors(unit, n)), jp: true, why: durationWhy(unit, n), say: right };
   }
   const m = Number(a);
   if (kind === 'time') {
     const shown = `${m}:${b.padStart(2, '0')}`;
     const right = timeReadings(m, n)[0]!;
-    return { ask: 'How do you say this time?', prompt: shown, right, wrong: others(right, timeDistractors(m, n)), jp: true, why: `${shown} is ${right}.`, say: right };
+    return { ask: 'How do you say this time?', prompt: shown, right, wrong: others(right, timeDistractors(m, n)), jp: true, why: timeWhy(m, n), say: right };
   }
   const month = monthReading(m);
   const right = month + dayReadings(n)[0]!;
-  return { ask: 'How do you say this date?', prompt: `${m}月${n}日`, right, wrong: others(right, dayDistractors(n).map((d) => month + d)), jp: true, why: `${m}月${n}日 is ${right}.`, say: right };
+  return { ask: 'How do you say this date?', prompt: `${m}月${n}日`, right, wrong: others(right, dayDistractors(n).map((d) => month + d)), jp: true, why: dateWhy(m, n), say: right };
 }
 
 const SENTENCES = sentencesThrough(STOPS.length - 1);

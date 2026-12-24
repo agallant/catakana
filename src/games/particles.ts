@@ -1,4 +1,4 @@
-import { h, ruby, sleep } from '../ui/dom';
+import { h, ruby } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
@@ -83,10 +83,11 @@ export const particlesGame: GameDef = {
           reveal.replaceChildren(
             h('div', { class: 'jp' }, ruby(filled, 'always')),
             h('div', { class: 'muted' }, p.en),
-            h('div', { class: 'muted' }, `${p.why}${alsoNote}`),
+            // after a miss the cat says why instead
+            ok || alsoNote ? h('div', { class: 'muted' }, `${ok ? p.why : ''}${alsoNote}`) : '',
           );
           void speak(readingOf(filled));
-          await sleep(ok ? 1600 : 3000);
+          await sh.settle(ok, 1600, p.why);
           idx++;
           next();
         });

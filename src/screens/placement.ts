@@ -24,6 +24,7 @@ import {
   type PlacedLevel,
   type PlacementPlan,
   type Question,
+  type QuestionKind,
   type Showing,
 } from '../core/placement';
 
@@ -63,6 +64,27 @@ interface Score {
   passed: boolean;
 }
 
+interface Miss {
+  area: Area;
+  question: Question;
+}
+
+/** What each kind of question checks, and a game that trains it. */
+const FOCUS: Record<QuestionKind, { what: string; game: string }> = {
+  kana: { what: '', game: 'Sushi Belt' },
+  vocab: { what: ' words', game: 'Neko Pairs' },
+  kanji: { what: ' kanji readings', game: 'Paw Painting' },
+  particle: { what: ' particles', game: 'Particle Pounce' },
+  grammar: { what: ' sentence patterns', game: 'Word Train' },
+};
+
+/** "N4 particles: try Particle Pounce", one line per kind of miss, the hardest level reached first. */
+export function toWorkOn(misses: Miss[]): string[] {
+  const out = new Set<string>();
+  for (const { area, question } of [...misses].reverse()) out.add(`${area}${FOCUS[question.kind].what}: try ${FOCUS[question.kind].game}`);
+  return [...out];
+}
+
 const SUMMARY: Record<PlacedLevel, string> = {
   none: 'Let’s start from the very beginning — hiragana first.',
   hiragana: 'You read hiragana. Katakana comes next.',
@@ -83,6 +105,7 @@ export function placementScreen(app: App): Screen {
   const furi = app.store.data.settings.furigana;
   const show: Showing = { hiragana: false, katakana: false, tiers: [] };
   const scores: Score[] = [];
+  const misses: Miss[] = [];
   let stopped = false;
 
   const leave = (): void => app.go(app.store.data.started ? 'map' : 'welcome');
@@ -120,6 +143,20 @@ export function placementScreen(app: App): Screen {
         h('div', { class: 'result-cat' }, catSvg(app.store.data.look, ahead ? 'wow' : 'happy', 120)),
         h('ul', { class: 'placement-scores' }, scores.map((s) => h('li', null, `${s.passed ? '✅' : '▫️'} ${s.area} · ${s.right} of ${s.asked} right`))),
         h('p', null, SUMMARY[level]),
+        misses.length
+          ? h(
+              'div',
+              { class: 'level-card placement-focus' },
+              h('h3', null, 'Worth working on'),
+              h('ul', null, toWorkOn(misses).map((t) => h('li', null, t))),
+              h(
+                'details',
+                null,
+                h('summary', null, `What you missed (${misses.length})`),
+                h('ul', null, misses.map(({ question: q }) => h('li', null, q.markup ? ruby(q.prompt, 'always') : h('span', { class: 'jp' }, q.prompt), ` → ${q.choices[q.answer]}`, q.note ? h('div', { class: 'small' }, q.note) : null))),
+              ),
+            )
+          : null,
         h(
           'p',
           null,
@@ -170,7 +207,10 @@ export function placementScreen(app: App): Screen {
         locked = true;
         const ok = picked === q.answer;
         if (ok) right++;
-        else wrong++;
+        else {
+          wrong++;
+          misses.push({ area: block.area, question: q });
+        }
         buttons.forEach((b, n) => {
           if (n === q.answer) b.classList.add('right');
           else if (n === picked) b.classList.add('wrong');

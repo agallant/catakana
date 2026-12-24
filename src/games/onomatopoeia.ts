@@ -1,4 +1,4 @@
-import { h, ruby, sleep } from '../ui/dom';
+import { h, ruby } from '../ui/dom';
 import { hasJapaneseVoice, speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
@@ -71,7 +71,7 @@ export const onomatopoeiaGame: GameDef = {
         void speak(o.word).then((spoke) => {
           if (!spoke) wordEl.textContent = o.word;
         });
-      const done = async (ok: boolean, b: HTMLElement, right: HTMLElement | undefined): Promise<void> => {
+      const done = async (ok: boolean, b: HTMLElement, right: HTMLElement | undefined, picked: Ono | undefined): Promise<void> => {
         locked = true;
         b.classList.add(ok ? 'right' : 'wrong');
         if (!ok) right?.classList.add('right');
@@ -87,7 +87,7 @@ export const onomatopoeiaGame: GameDef = {
           h('div', { class: 'muted' }, o.exEn),
         );
         void speak(readingOf(filled));
-        await sleep(ok ? 1800 : 3200);
+        await sh.settle(ok, 1800, `${o.word} is “${o.en}”.${picked ? ` ${picked.word} is “${picked.en}”.` : ''}`);
         idx++;
         next();
       };
@@ -99,7 +99,7 @@ export const onomatopoeiaGame: GameDef = {
           const b = h('button', { class: 'choice text jp' }, w);
           b.addEventListener('click', () => {
             if (locked) return;
-            void done(w === o.word, b, buttons[options.indexOf(o.word)]);
+            void done(w === o.word, b, buttons[options.indexOf(o.word)], ONOMATOPOEIA.find((x) => x.word === w));
           });
           return b;
         });
@@ -118,7 +118,7 @@ export const onomatopoeiaGame: GameDef = {
         const b = h('button', { class: 'choice text' }, `${c.emoji} ${c.en}`);
         b.addEventListener('click', () => {
           if (locked) return;
-          void done(c.id === base.id, b, buttons[options.indexOf(base)]);
+          void done(c.id === base.id, b, buttons[options.indexOf(base)], c);
         });
         return b;
       });

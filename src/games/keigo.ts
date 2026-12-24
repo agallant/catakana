@@ -1,9 +1,10 @@
-import { h, ruby, sleep } from '../ui/dom';
+import { h, ruby } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
 import { KEIGO, keigoDistractors, keigoRounds, type KeigoRound } from '../data/keigo';
+import { keigoWhy } from '../core/explain';
 import { STOPS } from '../data/journey';
 import { readingOf } from '../core/furigana';
 
@@ -67,7 +68,7 @@ export const keigoGame: GameDef = {
           }
           reveal.replaceChildren(h('div', { class: 'jp' }, ruby(filled, 'always')), h('div', { class: 'muted' }, r.use.en));
           void speak(readingOf(filled));
-          await sleep(ok ? 1300 : 2400);
+          await sh.settle(ok, 1300, keigoWhy(r));
           idx++;
           next();
         });

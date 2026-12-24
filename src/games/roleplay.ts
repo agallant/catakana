@@ -1,4 +1,4 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { hasJapaneseVoice, speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell, startingLives } from './common';
@@ -97,7 +97,7 @@ export const roleplayGame: GameDef = {
         sh.say(ok ? 'Smooth, nya!' : 'Hmm, not quite…', ok ? 'happy' : 'think');
         log.appendChild(h('div', { class: 'convo-line me' }, h('div', { class: 'convo-cat' }, catSvg(ctx.store.data.look, ok ? 'happy' : 'sad', 40)), h('div', { class: 'convo-bubble' }, h('div', { class: 'jp' }, right.jp))));
         if (isSpoken(right.jp)) await speak(right.jp, { pitch: 0.95, rate: 0.85 });
-        await sleep(ok ? 900 : 2200);
+        await sh.settle(ok, 900);
         idx++;
         void next();
       };

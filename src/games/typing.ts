@@ -1,7 +1,8 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { recordAnswer, sessionItems, shell, startingLives } from './common';
+import { spellingWhy } from '../core/explain';
 import { romajiToHiragana, toKatakana } from '../data/kana';
 
 /** Type the romaji for the kana you see (and the kana for the picture) — keyboard fluency. */
@@ -62,7 +63,7 @@ export const typingGame: GameDef = {
         input.disabled = true;
         input.classList.add(ok ? 'right' : 'wrong');
         void speak(item.reading);
-        await sleep(ok ? 800 : 1700);
+        await sh.settle(ok, 800, spellingWhy(item, input.value.trim()));
         idx++;
         void next();
       };

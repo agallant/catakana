@@ -2,6 +2,7 @@ import { h, sleep } from '../ui/dom';
 import { sfx, speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, meaning, shell, sessionItems } from './common';
+import { itemWhy } from '../core/explain';
 import { shuffle } from '../core/srs';
 
 interface Card {
@@ -86,8 +87,9 @@ export const pairsGame: GameDef = {
           ctx.store.recordAnswer(wrongItem.id, false);
           ctx.store.recordAnswer(item.id, false);
           chime(false);
-          sh.say('Remember where those are!', 'think');
-          await sleep(900);
+          const jp = card.face === 'jp' ? item : a.card.face === 'jp' ? wrongItem : null;
+          sh.say(jp ? `Not a pair. ${itemWhy(jp)}` : 'Not a pair. Match a symbol with its sound or meaning.', 'think');
+          await sleep(1600);
           a.el.classList.remove('open');
           el.classList.remove('open');
         }

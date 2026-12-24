@@ -1,4 +1,4 @@
-import { h, ruby } from '../ui/dom';
+import { h, ruby, sleep } from '../ui/dom';
 import type { FuriganaMode } from '../core/store';
 import { sfx } from '../core/audio';
 import type { GameContext, Item, ItemKind } from './types';
@@ -62,6 +62,11 @@ export interface Shell {
   /** Tell screen-reader users what happened (visually hidden). */
   announce(msg: string): void;
   flash(ok: boolean): void;
+  /**
+   * Before the next question: a short beat after a right answer. After a miss the cat says why and the game
+   * waits for a tap, so there is always time to read it.
+   */
+  settle(ok: boolean, ms: number, why?: string): Promise<void>;
   destroy(): void;
 }
 
@@ -122,6 +127,15 @@ export function shell(ctx: Pick<GameContext, 'root' | 'store' | 'quit'>, title: 
       el.classList.remove('flash-ok', 'flash-bad');
       void el.offsetWidth;
       el.classList.add(ok ? 'flash-ok' : 'flash-bad');
+    },
+    settle(ok, ms, why) {
+      if (ok) return sleep(ms);
+      if (why) bubble.textContent = why;
+      return new Promise((resolve) => {
+        const go = h('button', { class: 'btn primary small', onClick: () => { go.remove(); resolve(); } }, 'Got it ▶');
+        chat.appendChild(go);
+        go.focus();
+      });
     },
     destroy() {
       window.clearTimeout(timer);
