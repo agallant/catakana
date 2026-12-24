@@ -31,6 +31,7 @@ npm install
 npm run dev        # http://localhost:5173/
 npm run check      # typecheck + lint + tests
 npm run build      # production build into dist/
+npm run smoke      # open every screen of that build in headless Chrome
 ```
 
 Every change lands as a pull request into `main`, reviewed by [CodeRabbit](https://coderabbit.ai) and gated on

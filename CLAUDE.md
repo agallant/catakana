@@ -166,6 +166,7 @@ CI runs `package.json` scripts by name with the package manager implied by the l
 | `typecheck` | if no `tsconfig.json` | Without it, CI runs `tsc --noEmit` against `tsconfig.json` |
 | `lint` | no | Run when present |
 | `test` | no | Run when present; tests must not need a display or network |
+| `smoke` | no | Run when present, after `build`: opens the built app in headless Chrome |
 
 The build output must contain `index.html` with a `<link rel="manifest">` that points to a
 manifest file in the build.
