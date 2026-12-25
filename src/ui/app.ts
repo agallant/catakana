@@ -1,6 +1,6 @@
 import { allowRecognition } from '../core/speech';
 import { breakDue } from '../core/kid';
-import { LANGUAGES, deviceLanguage, language, setLanguage, type Language } from '../i18n';
+import { LANGUAGES, deviceLanguage, language, setLanguage, tr, type Language } from '../i18n';
 import { IDLE_MS, addPlayTime, timeLeft } from '../core/playtime';
 import { Store, level, type SaveData } from '../core/store';
 import { cancelSpeech, configureAudio, onSpeechFailed, sfx } from '../core/audio';
@@ -23,7 +23,7 @@ export class App {
   readonly store = new Store();
   readonly main = h('main', { class: 'main', id: 'main' });
   readonly hud = h('header', { class: 'hud' });
-  readonly nav = h('nav', { class: 'nav', 'aria-label': 'Main' });
+  readonly nav = h('nav', { class: 'nav' });
   readonly toasts = h('div', { class: 'toasts', 'aria-live': 'polite' });
   /** the place you are visiting (a stop id); lessons and games happen there, whatever your level */
   place = '';
@@ -226,6 +226,7 @@ export class App {
       ['passport', '📕', 'Passport'],
       ['cats', '😺', 'Cats'],
     ];
+    this.nav.setAttribute('aria-label', tr('Main'));
     this.nav.replaceChildren(
       ...items.map(([r, icon, label]) =>
         h(

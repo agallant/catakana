@@ -31,7 +31,7 @@ export function travelScreen(app: App, params: string[]): Screen {
     h(
       'div',
       { class: 'travel-card' },
-      h('h2', null, `${VERB[stop.transport]}…`),
+      h('h2', null, VERB[stop.transport], '…'),
       h('p', null, `${tr(from)} → ${stop.name} ${stop.emoji}`),
       h('p', { class: 'jp lead' }, `${stop.jp}（${stop.reading}）`),
       h('div', { class: 'fact' }, h('strong', null, 'Did you know? '), fact),

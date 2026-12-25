@@ -29,7 +29,7 @@ export function catsScreen(app: App): Screen {
           app.render();
         },
       },
-      have ? hat.name : `${hat.name} 🐟${hat.cost}`,
+      hat.name, have ? null : ` 🐟${hat.cost}`,
     );
   });
   const furs = FUR_PRESETS.map((p) =>

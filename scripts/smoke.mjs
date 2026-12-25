@@ -1,5 +1,6 @@
 // Browser smoke test: opens every screen and every game of the built app at phone width and fails
-// on script errors, empty screens, games that don't start, sideways scrolling and unnamed buttons.
+// on script errors, empty screens, games that don't start, sideways scrolling, unnamed buttons
+// and English left on a Spanish page.
 // It also plays a first visit from the welcome screen to a finished round, opens the app offline, and
 // has the built-in voice say something.
 //
@@ -43,6 +44,15 @@ const MODES = {
   'larger text': { bigText: true },
   'in Spanish': { language: 'es' },
 };
+
+// English that has a Spanish version, so it must not be on a Spanish page. Short phrases could turn up by chance.
+const spanish = (await import('../src/i18n/es.ts')).default;
+const english = Object.keys(spanish)
+  .flatMap((k) => k.replace(/^!/, '').split(/\{(?:#|jp)?\}/))
+  .map((k) => k.trim())
+  .filter((k) => k.length >= 10 && /[A-Za-z]{2}.* [A-Za-z]{2}/.test(k))
+  // some words are the same in both
+  .filter((k) => !Object.values(spanish).some((v) => v.includes(k)));
 
 const save = (settings) => ({
   v: 1,
@@ -115,6 +125,13 @@ async function visit(page, route, label) {
   // compared with the real width: innerWidth grows with the content on an emulated phone
   if (seen.width > WIDTH + 1) report(label, `scrolls sideways by ${seen.width - WIDTH}px`);
   if (seen.cut.length) report(label, `cards cut off: ${seen.cut.join(', ')}`);
+  if (label.startsWith('in Spanish')) {
+    const left = await page.evaluate((phrases) => {
+      const said = [...document.querySelectorAll('body *')].flatMap((e) => [e.getAttribute('aria-label') ?? '', e.title ?? '', ...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data)]);
+      return said.filter((t) => phrases.some((p) => t.includes(p)));
+    }, english);
+    if (left.length) report(label, `still in English: ${[...new Set(left)].join(' | ')}`);
+  }
   if (seen.unnamed.length) report(label, `buttons without a name: ${[...new Set(seen.unnamed)].join(', ')}`);
   if (shots) await page.screenshot({ path: join(shots, `${label.replace(/\W+/g, '-')}.png`), fullPage: true });
 }

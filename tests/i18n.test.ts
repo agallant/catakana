@@ -91,6 +91,7 @@ describe('Spanish', () => {
   it('fills in names and numbers', () => {
     expect(tr('Mochi is asleep')).toBe('Mochi está durmiendo');
     expect(tr('12 of 40 solid · 3 learning')).toBe('12 de 40 afianzados · 3 en curso');
+    expect(tr('🍗 Seasonal treat at the market · until Dec 25')).toBe('🍗 Dulce de temporada en el mercado · hasta el 25 dic');
     expect(tr(' ready ')).toBe(' ready ');
     expect(tr(' Quit ')).toBe(' Salir ');
   });

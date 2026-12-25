@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { ShopItem } from './shop';
 
 /** Japanese seasonal events, matched against the player's real calendar date. */
@@ -130,7 +131,7 @@ export function eventOfTreat(id: string): SeasonEvent | undefined {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const fmt = (x: [number, number]): string => `${MONTHS[x[0] - 1]} ${x[1]}`;
+const fmt = (x: [number, number]): string => tr(`${MONTHS[x[0] - 1]} ${x[1]}`);
 
 export function eventDates(e: SeasonEvent): string {
   return `${fmt(e.from)} – ${fmt(e.to)}`;

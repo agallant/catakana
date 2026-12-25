@@ -108,7 +108,7 @@ export function mapScreen(app: App): Screen {
         'div',
         { class: `quest ${p >= q.goal ? 'done' : ''}` },
         h('span', { class: 'quest-emoji' }, p >= q.goal ? '✅' : q.emoji),
-        h('div', { class: 'quest-main' }, `${q.label} · ${p}/${q.goal}`, h('div', { class: 'quest-bar' }, h('div', { class: 'quest-fill', style: `width:${(p / q.goal) * 100}%` }))),
+        h('div', { class: 'quest-main' }, q.label, ` · ${p}/${q.goal}`, h('div', { class: 'quest-bar' }, h('div', { class: 'quest-fill', style: `width:${(p / q.goal) * 100}%` }))),
         h('small', null, `🐟${q.fish}`),
       );
     }),

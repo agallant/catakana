@@ -54,6 +54,20 @@ const es: Dictionary = {
   speaking: 'hablar',
   'Games by skill': 'Juegos por habilidad',
 
+  // festival dates
+  'Jan {#}': '{0} ene',
+  'Feb {#}': '{0} feb',
+  'Mar {#}': '{0} mar',
+  'Apr {#}': '{0} abr',
+  'May {#}': '{0} may',
+  'Jun {#}': '{0} jun',
+  'Jul {#}': '{0} jul',
+  'Aug {#}': '{0} ago',
+  'Sep {#}': '{0} sept',
+  'Oct {#}': '{0} oct',
+  'Nov {#}': '{0} nov',
+  'Dec {#}': '{0} dic',
+
   // backups and the grown-up check
   'Some progress on this device could not be read, so no backup was made.': 'No se pudo leer parte del progreso de este dispositivo, así que no se hizo la copia.',
   '💾 Time for a backup': '💾 Toca hacer una copia',
@@ -679,7 +693,7 @@ const es: Dictionary = {
   'Whisker Ears 👂': 'Orejas atentas 👂',
   'Listen closely and pick what you heard.': 'Escucha con atención y elige lo que has oído.',
   'That couldn’t be played. If this device has no Japanese voice, go online once to download the built-in one.': 'No se pudo reproducir. Si este dispositivo no tiene voz japonesa, conéctate una vez para descargar la incluida.',
-  '⚠️ That couldn’t be played. Tap Play to try again. If this device has no Japanese voice, go online once to download the built-in one.': '⚠️ No se pudo reproducir. Toca Escuchar para volver a intentarlo. Si este dispositivo no tiene voz japonesa, conéctate una vez para descargar la incluida.',
+  '⚠️ That couldn’t be played. Tap Play to try again. If this device has no Japanese voice, go online once to download the built-in one.': '⚠️ No se pudo reproducir. Toca Reproducir para volver a intentarlo. Si este dispositivo no tiene voz japonesa, conéctate una vez para descargar la incluida.',
   'Play sound': 'Reproducir',
   '🔊 Play': '🔊 Reproducir',
   'Play slowly': 'Reproducir despacio',
