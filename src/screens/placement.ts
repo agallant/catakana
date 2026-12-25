@@ -73,7 +73,7 @@ interface Miss {
 const FOCUS: Record<QuestionKind, { what: string; game: string }> = {
   kana: { what: '', game: 'Sushi Belt' },
   vocab: { what: ' words', game: 'Neko Pairs' },
-  kanji: { what: ' kanji readings', game: 'Paw Painting' },
+  kanji: { what: ' kanji readings', game: 'Keyboard Cat' },
   particle: { what: ' particles', game: 'Particle Pounce' },
   grammar: { what: ' sentence patterns', game: 'Word Train' },
 };

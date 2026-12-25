@@ -5,6 +5,7 @@ import type { KeigoRound } from '../data/keigo';
 import { conjugateAdj, type AdjForm, type Adjective } from './adjectives';
 import { classify, conjugate, type Form } from './conjugate';
 import { readingOf } from './furigana';
+import { PARTICLES } from './sentences';
 
 /**
  * One line on why an answer was wrong. The rules are worked out from the same functions that decide the
@@ -100,6 +101,7 @@ export function orderWhy(right: string[], placed: string[]): string {
   const want = right[i];
   if (want === undefined) return '';
   const got = placed[i];
-  if (got && got.length > 1 && got.slice(0, -1) === want.slice(0, -1)) return `Here it is ${want}, not ${got}: look at the particle.`;
+  const particle = (c: string): boolean => c.length > 1 && PARTICLES.includes(c.slice(-1));
+  if (got && particle(got) && particle(want) && got.slice(0, -1) === want.slice(0, -1)) return `Here it is ${want}, not ${got}: look at the particle.`;
   return i === 0 ? `The sentence starts with ${want}.` : `After ${right[i - 1]} comes ${want}.`;
 }

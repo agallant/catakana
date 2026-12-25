@@ -1,7 +1,7 @@
 import { h } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
-import { recordAnswer, shell, startingLives } from './common';
+import { onEnter, recordAnswer, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
 import { dateWhy, durationWhy, timeWhy } from '../core/explain';
 import { STOPS } from '../data/journey';
@@ -150,7 +150,7 @@ export const timetableGame: GameDef = {
           if (locked) return;
           void done(p.answers.includes(clean(input.value)));
         };
-        input.addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && submit());
+        onEnter(input, submit);
         sh.body.replaceChildren(prompt, preview, input, h('button', { class: 'btn primary', onClick: submit }, 'Say it ⏎'), reveal);
         input.focus();
       } else {

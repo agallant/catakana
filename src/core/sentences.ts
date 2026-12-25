@@ -20,7 +20,7 @@ export function grammarsAt(stopId: string): GrammarPoint[] {
   return c ? [c.grammar, ...(c.extraGrammar ?? [])] : [];
 }
 
-const PARTICLES = ['は', 'を', 'に', 'へ', 'で', 'が', 'の'];
+export const PARTICLES = ['は', 'を', 'に', 'へ', 'で', 'が', 'の'];
 
 /** A plausible wrong chunk: swap a trailing particle (e.g. ねこを → ねこが). */
 export function decoyChunk(chunks: string[], rng: () => number = Math.random): string | null {

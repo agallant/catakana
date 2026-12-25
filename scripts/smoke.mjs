@@ -174,6 +174,29 @@ async function firstVisit() {
   await page.context().close();
 }
 
+/** Games you type in: Enter on a wrong answer shows why and stays there until the next press. */
+async function typedMiss() {
+  const page = await open(() => 'typed miss', {}, save({}));
+  await page.goto(base);
+  for (const game of ['tokyo/typing/1', `${last}/kitchen/3`, `${last}/counting/3`, `${last}/timetable/3`]) {
+    try {
+      await page.evaluate((g) => { location.hash = `#/play/${g}/review`; }, game);
+      const input = page.locator('.game-body input');
+      await input.fill('zzz');
+      await input.press('Enter');
+      const gotIt = page.getByRole('button', { name: /Got it/ });
+      await gotIt.waitFor();
+      await page.waitForTimeout(100);
+      if (!(await gotIt.isVisible())) throw new Error('the explanation was skipped');
+      await gotIt.press('Enter');
+      await gotIt.waitFor({ state: 'detached' });
+    } catch (e) {
+      report(`typed miss, ${game}`, String(e.message).split('\n')[0]);
+    }
+  }
+  await page.context().close();
+}
+
 /** After one visit the app opens with no network. */
 async function offline() {
   const page = await open(() => 'offline', { serviceWorkers: 'allow' });
@@ -191,7 +214,7 @@ async function offline() {
 
 const began = Date.now();
 try {
-  await Promise.all([tour(), firstVisit(), offline()]);
+  await Promise.all([tour(), firstVisit(), typedMiss(), offline()]);
 } finally {
   await browser.close();
   await server.close();

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { adjectiveWhy, counterWhy, dateWhy, durationWhy, itemWhy, orderWhy, spellingWhy, timeWhy, verbWhy } from '../src/core/explain';
+import { sentencesThrough } from '../src/core/sentences';
+import { STOPS } from '../src/data/journey';
 import { COUNTERS } from '../src/data/counters';
 import { ADJECTIVES, ADJ_FORM_LABEL, conjugateAdj, type AdjForm } from '../src/core/adjectives';
 import { FORM_LABEL, conjugate, isVerbEntry, type Form } from '../src/core/conjugate';
@@ -73,6 +75,14 @@ describe('words and sentences', () => {
     expect(orderWhy(['ねこが', 'さかなを', 'たべます'], ['ねこが', 'たべます', 'さかなを'])).toBe('After ねこが comes さかなを.');
     expect(orderWhy(['ねこが', 'ねます'], ['ねこを', 'ねます'])).toBe('Here it is ねこが, not ねこを: look at the particle.');
     expect(orderWhy(['ねこが', 'ねます'], ['ねます', 'ねこが'])).toBe('The sentence starts with ねこが.');
+    // the same first letter is not a particle mix-up
+    expect(orderWhy(['いま', 'ここに', 'いる'], ['いる', 'ここに', 'いま'])).toBe('The sentence starts with いま.');
+  });
+  it('only blames a particle when the two cars differ by one', () => {
+    for (const s of sentencesThrough(STOPS.length - 1)) for (const want of s.chunks) for (const got of s.chunks) {
+      const why = orderWhy([want], [got]);
+      if (why.includes('particle')) expect([want, got].every((c) => /[はをにへでがの]$/.test(c)), `${s.id}: ${want} ${got}`).toBe(true);
+    }
   });
 });
 
@@ -102,4 +112,6 @@ describe('after a miss', () => {
 it('the placement result says what to work on, once per kind', () => {
   const q = (kind: Question['kind']) => ({ kind }) as Question;
   expect(toWorkOn([{ area: 'N5', question: q('vocab') }, { area: 'N4', question: q('particle') }, { area: 'N4', question: q('particle') }])).toEqual(['N4 particles: try Particle Pounce', 'N5 words: try Neko Pairs']);
+  // a missed reading needs a game that asks for the reading
+  expect(toWorkOn([{ area: 'N5', question: q('kanji') }])).toEqual(['N5 kanji readings: try Keyboard Cat']);
 });

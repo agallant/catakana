@@ -1,7 +1,7 @@
 import { h } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
-import { recordAnswer, sessionItems, shell, startingLives } from './common';
+import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { spellingWhy } from '../core/explain';
 import { romajiToHiragana, toKatakana } from '../data/kana';
 
@@ -67,9 +67,7 @@ export const typingGame: GameDef = {
         idx++;
         void next();
       };
-      input.addEventListener('keydown', (e) => {
-        if ((e as KeyboardEvent).key === 'Enter') void submit();
-      });
+      onEnter(input, () => void submit());
       sh.body.replaceChildren(
         dictation
           ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void speak(item.reading) }, '🔊 Listen'), h('div', { class: 'prompt-romaji' }, 'Type what you hear'))

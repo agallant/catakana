@@ -54,6 +54,15 @@ export function distractors(ctx: GameContext, answer: Item, n: number, keyOf: (i
   return shuffle(cands).slice(0, n);
 }
 
+/** Answer with the Enter key. The same key press must not also tap "Got it", which takes the focus after a miss. */
+export function onEnter(input: HTMLElement, submit: () => void): void {
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    submit();
+  });
+}
+
 export interface Shell {
   body: HTMLElement;
   setProgress(done: number, total: number): void;

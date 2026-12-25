@@ -1,7 +1,7 @@
 import { h, ruby } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
-import { recordAnswer, sessionItems, shell, startingLives } from './common';
+import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
 import { conjugate, FORM_LABEL, FORM_UNLOCK, formMakesSense, isVerbEntry, wrongForms, type Form } from '../core/conjugate';
 import { adjectiveWhy, verbWhy } from '../core/explain';
@@ -123,7 +123,7 @@ export const kitchenGame: GameDef = {
           const typed = romajiToHiragana(input.value.trim().toLowerCase());
           void done(typed === answer || input.value.trim() === answer);
         };
-        input.addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && submit());
+        onEnter(input, submit);
         sh.body.replaceChildren(prompt, preview, input, h('button', { class: 'btn primary', onClick: submit }, 'Serve ⏎'), reveal);
         input.focus();
       } else {
