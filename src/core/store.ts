@@ -160,10 +160,10 @@ export class Store {
   data: SaveData;
   /** called while the player who is about to stop playing is still the active one */
   beforeLeave: (() => void) | null = null;
-  /** play time of the active player that could not be written yet */
-  private unsaved: ((d: Pick<SaveData, 'days'>) => void)[] = [];
-  /** the last write of this tab's whole copy failed, so it holds changes the device doesn't have */
-  private dirty = false;
+  /** the active player's save as this tab last read or wrote it, to notice when another tab has changed it */
+  private seen: string | null = null;
+  /** changes since then that the device had no room for */
+  private pending: ((d: SaveData) => void)[] = [];
   private listeners = new Set<Listener>();
   private storage: Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>> | null;
   private index: PlayerIndex;
@@ -178,6 +178,7 @@ export class Store {
   private load(rawOverride?: string): SaveData {
     try {
       const raw = rawOverride ?? this.storage?.getItem(saveKey(this.index.active));
+      if (rawOverride === undefined) this.seen = raw ?? null;
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         if (!isRecord(parsed)) return defaultSave();
@@ -240,12 +241,11 @@ export class Store {
   addPlayer(): boolean {
     if (this.index.ids.length >= MAX_PLAYERS) return false;
     this.beforeLeave?.();
-    this.save();
+    this.sync();
     let id = `p${Date.now().toString(36)}`;
     while (this.index.ids.includes(id)) id += 'x';
     this.index = { active: id, ids: [...this.index.ids, id] };
-    this.unsaved = [];
-    this.dirty = false;
+    this.pending = [];
     this.saveIndex();
     this.data = defaultSave();
     this.save();
@@ -257,10 +257,9 @@ export class Store {
   switchPlayer(id: string): void {
     if (id === this.index.active || !this.index.ids.includes(id)) return;
     this.beforeLeave?.();
-    this.save();
+    this.sync();
     this.index = { ...this.index, active: id };
-    this.unsaved = [];
-    this.dirty = false;
+    this.pending = [];
     this.saveIndex();
     this.data = this.load();
     this.touchStreak();
@@ -276,7 +275,7 @@ export class Store {
     if (this.index.ids.length <= 1 || at < 0 || !this.storage?.removeItem) return false;
     const wasActive = id === this.index.active;
     if (wasActive) this.beforeLeave?.();
-    else this.save();
+    else this.sync();
     const ids = this.index.ids.filter((x) => x !== id);
     const next: PlayerIndex = { active: wasActive ? (ids[at] ?? ids[0]!) : this.index.active, ids };
     if (!this.saveIndex(next)) return false;
@@ -289,8 +288,7 @@ export class Store {
     }
     this.index = next;
     if (wasActive) {
-      this.unsaved = [];
-      this.dirty = false;
+      this.pending = [];
       this.data = this.load();
       this.touchStreak();
       this.listeners.forEach((l) => l(this.data));
@@ -324,62 +322,50 @@ export class Store {
     }
   }
 
-  /** The active player's save as it is on the device now, which another tab may have changed. */
-  private stored(): SaveData | null {
-    try {
-      const raw = this.storage?.getItem(saveKey(this.index.active));
-      return raw && isRecord(JSON.parse(raw)) ? this.load(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Take over the play time and limit another tab saved, plus what this tab couldn't save. Returns the save to write. */
-  syncPlayTime(): SaveData | null {
-    const stored = this.dirty ? null : this.stored();
-    if (!stored) return null;
-    for (const fn of this.unsaved) fn(stored);
-    this.data.days = stored.days;
-    this.data.extra = stored.extra;
-    this.data.settings.dailyLimit = stored.settings.dailyLimit;
-    return stored;
-  }
-
   /**
-   * Record play time without telling the screen. This happens on a timer, so it changes the stored save and never
-   * writes this tab's copy over it: another tab may have saved newer progress. When the device has no room, the time
-   * is kept here until a later write works.
+   * Catch up with the device: take over what another tab saved, with this tab's unsaved changes on top, and try again
+   * to save those. Done before every change, so an older copy never replaces newer progress.
    */
-  notePlayTime(fn: (d: Pick<SaveData, 'days'>) => void): void {
-    this.unsaved.push(fn);
-    const stored = this.syncPlayTime();
-    if (!stored) {
-      // nothing readable to protect, or changes of our own still to be saved
-      fn(this.data);
-      return this.save();
-    }
+  sync(): void {
+    let raw: string | null = null;
+    let changed = false;
     try {
-      this.storage?.setItem(saveKey(this.index.active), JSON.stringify(stored));
-      this.unsaved = [];
+      raw = this.storage?.getItem(saveKey(this.index.active)) ?? null;
+      changed = raw !== null && raw !== this.seen && isRecord(JSON.parse(raw));
     } catch {
-      /* storage full/blocked */
+      /* unreadable: this tab's copy is the best there is */
     }
+    if (changed) {
+      // the same object, because screens hold on to it
+      Object.assign(this.data, this.load());
+      this.touchStreak();
+      for (const fn of this.pending) fn(this.data);
+      this.listeners.forEach((l) => l(this.data));
+    }
+    if (!raw || this.pending.length) this.save();
   }
 
   save(): void {
     try {
-      this.storage?.setItem(saveKey(this.index.active), JSON.stringify(this.data));
-      this.unsaved = [];
-      this.dirty = false;
+      const raw = JSON.stringify(this.data);
+      this.storage?.setItem(saveKey(this.index.active), raw);
+      this.seen = raw;
+      this.pending = [];
     } catch {
-      this.dirty = true;
       /* storage full/blocked */
     }
   }
 
-  update(fn: (d: SaveData) => void): void {
+  /** Change the save without telling the screen: for bookkeeping such as play time. */
+  note(fn: (d: SaveData) => void): void {
+    this.sync();
     fn(this.data);
+    this.pending.push(fn);
     this.save();
+  }
+
+  update(fn: (d: SaveData) => void): void {
+    this.note(fn);
     this.listeners.forEach((l) => l(this.data));
   }
 
@@ -439,6 +425,7 @@ export class Store {
 
   /** Serialise progress for a backup file. */
   exportJson(): string {
+    this.sync();
     return JSON.stringify({ app: 'catakana', exported: new Date().toISOString(), save: this.data });
   }
 
@@ -448,6 +435,7 @@ export class Store {
       const parsed: unknown = JSON.parse(text);
       if (!isRecord(parsed) || parsed.app !== 'catakana' || !isValidSave(parsed.save)) return false;
       this.data = this.load(JSON.stringify(parsed.save));
+      this.pending = [];
       this.save();
       this.listeners.forEach((l) => l(this.data));
       return true;
@@ -458,7 +446,7 @@ export class Store {
 
   /** Every player's progress in one backup file, or null if any player's save can't be read (nothing is guessed). */
   exportAllJson(): string | null {
-    this.save();
+    this.sync();
     const saves: SaveData[] = [];
     for (const id of this.index.ids) {
       if (id === this.index.active) {
@@ -494,7 +482,7 @@ export class Store {
     try {
       const parsed: unknown = JSON.parse(text);
       if (!this.storage || !isRecord(parsed) || parsed.app !== 'catakana' || !Array.isArray(parsed.saves)) return 0;
-      this.save();
+      this.sync();
       const ids = [...this.index.ids];
       let added = 0;
       for (const save of parsed.saves) {
@@ -537,6 +525,7 @@ export class Store {
 
   reset(): void {
     this.data = defaultSave();
+    this.pending = [];
     this.save();
     this.listeners.forEach((l) => l(this.data));
   }

@@ -78,7 +78,7 @@ export class App {
       if (document.hidden || this.resting || !this.store.data.started || now - active > IDLE_MS) return;
       const before = timeLeft(this.store.data);
       const at = new Date();
-      this.store.notePlayTime((d) => addPlayTime(d, ms, at));
+      this.store.note((d) => addPlayTime(d, ms, at));
       const left = timeLeft(this.store.data);
       const WARN = 3 * 60_000;
       if (before !== null && left !== null && before > WARN && left <= WARN) this.toast({ kind: 'quest', emoji: '🥱', label: `${this.store.data.name} is getting sleepy: 3 minutes left today.` });
@@ -86,7 +86,7 @@ export class App {
     // a new day has begun, or another tab allowed more time
     const wakeUp = (): void => {
       if (!this.resting) return;
-      this.store.syncPlayTime();
+      this.store.sync();
       if (timeLeft(this.store.data) !== 0) this.render();
     };
     window.setInterval(() => { count(); wakeUp(); }, TICK);

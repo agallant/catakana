@@ -149,6 +149,16 @@ describe('play time in the app', () => {
     expect(app.store.data.days).toEqual(stored().days);
   });
 
+  it('and nothing a tab does undoes progress made in another', () => {
+    const app = start();
+    const d = app.store.data;
+    new Store().addRewards(5, 500);
+    app.store.addRewards(7, 1);
+    expect([stored().fish, stored().xp]).toEqual([d.fish, 501]);
+    // screens that hold on to the save see it too
+    expect(app.store.data).toBe(d);
+  });
+
   it('still counts when the device has no room to save', () => {
     const app = start();
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
@@ -179,19 +189,29 @@ describe('play time in the app', () => {
     expect(app.store.data.settings.dailyLimit).toBe(30);
   });
 
-  it('never writes its own older copy when only a smaller save fits', () => {
-    start();
-    new Store().update((d) => { d.xp = 500; });
-    const real = Storage.prototype.setItem;
-    let writes = 0;
-    // the first write of a tick fails; a second, whole-save write would get through
-    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
-      if (writes++ === 0) throw new Error('full');
-      real.call(this, k, v);
-    });
-    vi.advanceTimersByTime(15_000);
+  it('puts changes made while the device was full on top of what another tab saved since', () => {
+    const app = start({ kid: true });
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    app.store.update((d) => { d.settings.dailyLimit = 15; });
+    vi.advanceTimersByTime(MIN);
     full.mockRestore();
+    new Store().update((d) => { d.xp = 500; });
+    vi.advanceTimersByTime(15_000);
     expect(stored().xp).toBe(500);
+    expect(stored().settings.dailyLimit).toBe(15);
+    expect(stored().days[dayKey()]).toBe(MIN + 15_000);
+  });
+
+  it('saves pending changes and notices more time while the cat is asleep', () => {
+    const app = start({ kid: true, dailyLimit: 15 }, 15 * MIN);
+    app.render();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    app.store.update((d) => { d.settings.bigText = true; });
+    full.mockRestore();
+    new Store().update((d) => allowMore(d));
+    vi.advanceTimersByTime(15_000);
+    expect(app.main.textContent).toBe('the map');
+    expect(stored().settings.bigText).toBe(true);
   });
 
   it('wakes the cat when a grown-up allows more time in another tab', () => {
