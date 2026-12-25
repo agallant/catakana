@@ -27,7 +27,7 @@ if (!games.length || games.length !== catalog.length) throw new Error(`Found ${g
 if (stops.length < 60) throw new Error(`Found only ${stops.length} places in the source.`);
 
 const screens = [
-  'map', 'review', 'progress', 'progress/Kana', 'dojo', 'dojo/Kana', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
+  'map', 'review', 'progress', 'progress/Kana', 'grownups', 'dojo', 'dojo/Kana', 'cats', 'settings', 'passport', 'shop', 'welcome', 'placement', 'who',
   'stop/tokyo', `stop/${last}`, 'stop/hakodate/hakodate', 'lesson/tokyo', 'lesson/hakodate', `lesson/${last}`,
   'travel/hakodate', 'explore/kyoto', 'explore/hakodate', 'trivia/kyoto',
   'play/tokyo/sushi/1', 'play/tokyo/trace/1', 'play/kanazawa/particles/1',
@@ -183,7 +183,11 @@ async function typedMiss() {
       await page.evaluate((g) => { location.hash = `#/play/${g}/review`; }, game);
       const input = page.locator('.game-body input');
       await input.fill('zzz');
-      await input.press('Enter');
+      // held down for a moment: the browser repeats the key
+      await input.focus();
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
       const gotIt = page.getByRole('button', { name: /Got it/ });
       await gotIt.waitFor();
       await page.waitForTimeout(100);

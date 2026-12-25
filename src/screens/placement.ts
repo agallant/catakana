@@ -36,12 +36,12 @@ import {
 export function applyPlacement(store: Store, plan: PlacementPlan): void {
   const done = plan.clear.map((i) => STOPS[i]!);
   const known = ALL_KANA.filter((k) => done.some((s) => s.teaches.includes(k.group)));
-  store.update((d) => {
+  store.update((d, now) => {
     for (const s of done) d.stops[s.id] = Math.max(d.stops[s.id] ?? 0, 1);
     const intro = new Set(d.introduced);
     for (const k of known) {
       // count them as reviewed once so they show up as known, not new; leave anything already practised alone
-      if (!intro.has(k.id)) d.srs[k.id] = review(review(d.srs[k.id], true), true);
+      if (!intro.has(k.id)) d.srs[k.id] = review(review(d.srs[k.id], true, now), true, now);
       intro.add(k.id);
     }
     d.introduced = [...intro];

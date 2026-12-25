@@ -65,9 +65,9 @@ export function playScreen(app: App, params: string[]): Screen {
       if (!root.isConnected) return;
       const r = rewards(summary, level);
       app.store.markPlayed();
-      app.store.update((d) => {
+      app.store.update((d, now) => {
         d.stats.rounds++;
-        d.stats.playMs += Date.now() - started;
+        d.stats.playMs += now - started;
         const key = skillKey(unit.tier, game.skill);
         d.skills[key] = addRound(d.skills[key], summary.correct, summary.total);
       });

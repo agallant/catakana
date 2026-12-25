@@ -21,7 +21,7 @@ export function stopScreen(app: App, params: string[]): Screen {
   const place = STOP_BY_ID.get(params[0] ?? '') ?? STOPS[0]!;
   app.place = place.id;
   const d = app.store.data;
-  if (!d.stamps.includes(place.id)) app.store.update((s) => { s.stamps.push(place.id); });
+  if (!d.stamps.includes(place.id)) app.store.update((s) => { if (!s.stamps.includes(place.id)) s.stamps.push(place.id); });
   const level = d.level;
   const units = unitsOf(level);
   const asked = params[1] ? STOP_BY_ID.get(params[1]) : undefined;

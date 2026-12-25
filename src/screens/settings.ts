@@ -3,6 +3,8 @@ import { h } from '../ui/dom';
 import { hasJapaneseVoice, speak, sfx } from '../core/audio';
 import { Store, type FuriganaMode } from '../core/store';
 import { applyKidPreset, checkGate, makeGate } from '../core/kid';
+import { backupButton } from '../ui/backup';
+import { backedUp } from '../core/playtime';
 import { BUILD_LABEL, BUILD_SHA } from '../core/build';
 
 /** Ask a quick sum before anything a child should not do alone. */
@@ -24,6 +26,7 @@ export function settingsScreen(app: App): Screen {
     { class: 'screen settings' },
     h('h2', null, '⚙️ Settings'),
     playersSection(app),
+    h('div', { class: 'setting col' }, h('strong', null, '👪 Grown-up corner'), h('small', null, 'How long everyone plays, a daily limit for young learners, and backups.'), h('button', { class: 'btn ghost', onClick: () => app.go('grownups') }, 'Open the grown-up corner')),
     toggle('Sound effects', 'sound'),
     toggle('Music (menus and places; lessons and games are quiet)', 'music'),
     h('label', { class: 'setting' }, h('span', null, 'Music volume'), h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: d.settings.musicVolume, 'aria-label': 'Music volume', onChange: (e: Event) => app.store.update((s) => { s.settings.musicVolume = Number((e.target as HTMLInputElement).value); }) })),
@@ -65,9 +68,9 @@ export function settingsScreen(app: App): Screen {
       h(
         'div',
         { class: 'row' },
-        h('button', { class: 'btn ghost', onClick: () => { if (grownUp(app)) exportSave(app, false); } }, '💾 Export progress'),
+        backupButton(app, { label: '💾 Export progress', everyone: false, allowed: () => grownUp(app) }),
         app.store.players().length > 1
-          ? h('button', { class: 'btn ghost', onClick: () => { if (grownUp(app)) exportSave(app, true); } }, '💾 Export everyone')
+          ? backupButton(app, { label: '💾 Export everyone', everyone: true, allowed: () => grownUp(app) })
           : null,
         importButton(app),
       ),
@@ -115,20 +118,6 @@ function removePlayer(app: App, id: string, name: string, active: boolean): void
   else app.render();
 }
 
-function exportSave(app: App, everyone: boolean): void {
-  const json = everyone ? app.store.exportAllJson() : app.store.exportJson();
-  if (json === null) return alert('Some progress on this device could not be read, so no backup was made.');
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `catakana-${everyone ? 'everyone-' : ''}${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 async function importSave(app: App, e: Event): Promise<void> {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -146,7 +135,10 @@ async function importSave(app: App, e: Event): Promise<void> {
     return;
   }
   if (!confirm('Replace the progress on this device with this backup?')) return;
-  if (app.store.importJson(text)) app.go('map');
+  if (app.store.importJson(text)) {
+    app.store.update(backedUp);
+    app.go('map');
+  }
   else alert('That file is not a Catakana backup.');
 }
 

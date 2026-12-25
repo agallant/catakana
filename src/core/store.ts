@@ -31,6 +31,8 @@ export interface Settings {
   bigText: boolean;
   /** young learner preset: calmer rules, bigger buttons, grown-up check on settings */
   kid: boolean;
+  /** minutes a young learner may play per day; 0 = no limit */
+  dailyLimit: number;
 }
 
 export interface SaveData {
@@ -65,6 +67,12 @@ export interface SaveData {
   daytrips: string[];
   /** today's quest progress */
   daily: { day: string; progress: Record<string, number>; claimed: string[] };
+  /** "YYYY-MM-DD" -> milliseconds played, for the last month or so */
+  days: Record<string, number>;
+  /** more minutes a grown-up allowed, on that day only */
+  extra: { day: string; minutes: number };
+  /** when progress was last backed up, and when to bring it up again (epoch ms) */
+  backup: { at: number; later: number };
   /** "<level>:<skill>" -> recent answers, for the progress screen */
   skills: Record<string, SkillRecord>;
   /** unlocked achievement ids */
@@ -98,9 +106,12 @@ export function defaultSave(): SaveData {
     photos: [],
     daytrips: [],
     daily: { day: '', progress: {}, claimed: [] },
+    days: {},
+    extra: { day: '', minutes: 0 },
+    backup: { at: 0, later: 0 },
     skills: {},
     achievements: [],
-    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, reduceMotion: false, bigText: false, kid: false },
+    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, reduceMotion: false, bigText: false, kid: false, dailyLimit: 0 },
     stats: { rounds: 0, correct: 0, wrong: 0, playMs: 0 },
     started: false,
   };
@@ -143,10 +154,18 @@ export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** A change to a save. It may run again on a newer save, so it checks what it needs there and takes the time as given. */
+type Change = (d: SaveData, now: number) => void;
 type Listener = (s: SaveData) => void;
 
 export class Store {
   data: SaveData;
+  /** called while the player who is about to stop playing is still the active one */
+  beforeLeave: (() => void) | null = null;
+  /** the active player's save as this tab last read or wrote it, to notice when another tab has changed it */
+  private seen: string | null = null;
+  /** changes since then that the device had no room for */
+  private pending: ((d: SaveData) => void)[] = [];
   private listeners = new Set<Listener>();
   private storage: Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>> | null;
   private index: PlayerIndex;
@@ -161,6 +180,7 @@ export class Store {
   private load(rawOverride?: string): SaveData {
     try {
       const raw = rawOverride ?? this.storage?.getItem(saveKey(this.index.active));
+      if (rawOverride === undefined) this.seen = raw ?? null;
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         if (!isRecord(parsed)) return defaultSave();
@@ -222,10 +242,12 @@ export class Store {
   /** Start a fresh save for another player and make it the active one. Returns false at the player limit. */
   addPlayer(): boolean {
     if (this.index.ids.length >= MAX_PLAYERS) return false;
-    this.save();
+    this.beforeLeave?.();
+    this.sync();
     let id = `p${Date.now().toString(36)}`;
     while (this.index.ids.includes(id)) id += 'x';
     this.index = { active: id, ids: [...this.index.ids, id] };
+    this.pending = [];
     this.saveIndex();
     this.data = defaultSave();
     this.save();
@@ -236,8 +258,10 @@ export class Store {
   /** Switch to another player's save. */
   switchPlayer(id: string): void {
     if (id === this.index.active || !this.index.ids.includes(id)) return;
-    this.save();
+    this.beforeLeave?.();
+    this.sync();
     this.index = { ...this.index, active: id };
+    this.pending = [];
     this.saveIndex();
     this.data = this.load();
     this.touchStreak();
@@ -252,7 +276,8 @@ export class Store {
     const at = this.index.ids.indexOf(id);
     if (this.index.ids.length <= 1 || at < 0 || !this.storage?.removeItem) return false;
     const wasActive = id === this.index.active;
-    if (!wasActive) this.save();
+    if (wasActive) this.beforeLeave?.();
+    else this.sync();
     const ids = this.index.ids.filter((x) => x !== id);
     const next: PlayerIndex = { active: wasActive ? (ids[at] ?? ids[0]!) : this.index.active, ids };
     if (!this.saveIndex(next)) return false;
@@ -265,6 +290,7 @@ export class Store {
     }
     this.index = next;
     if (wasActive) {
+      this.pending = [];
       this.data = this.load();
       this.touchStreak();
       this.listeners.forEach((l) => l(this.data));
@@ -272,17 +298,78 @@ export class Store {
     return true;
   }
 
-  save(): void {
+  /** Every player's save, for the grown-up corner. A save that can't be read is left out. */
+  everyone(): { id: string; data: SaveData }[] {
+    return this.index.ids.flatMap((id) => {
+      if (id === this.index.active) return [{ id, data: this.data }];
+      try {
+        const raw = this.storage?.getItem(saveKey(id));
+        return raw && isRecord(JSON.parse(raw)) ? [{ id, data: this.load(raw) }] : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  /** Change one player's save, whether or not they are the one playing. */
+  updatePlayer(id: string, fn: Change): void {
+    if (id === this.index.active) return this.update(fn);
+    const player = this.everyone().find((p) => p.id === id);
+    if (!player) return;
+    fn(player.data, Date.now());
     try {
-      this.storage?.setItem(saveKey(this.index.active), JSON.stringify(this.data));
+      this.storage?.setItem(saveKey(id), JSON.stringify(player.data));
     } catch {
       /* storage full/blocked */
     }
   }
 
-  update(fn: (d: SaveData) => void): void {
-    fn(this.data);
+  /**
+   * Catch up with the device: take over what another tab saved, with this tab's unsaved changes on top, and try again
+   * to save those. Done before every change, so an older copy never replaces newer progress.
+   */
+  sync(): void {
+    let raw: string | null = null;
+    let changed = false;
+    try {
+      raw = this.storage?.getItem(saveKey(this.index.active)) ?? null;
+      changed = raw !== null && raw !== this.seen && isRecord(JSON.parse(raw));
+    } catch {
+      /* unreadable: this tab's copy is the best there is */
+    }
+    if (changed) {
+      // the same object, because screens hold on to it
+      Object.assign(this.data, this.load());
+      this.touchStreak();
+      for (const fn of this.pending) fn(this.data);
+      this.listeners.forEach((l) => l(this.data));
+    }
+    if (!raw || this.pending.length) this.save();
+  }
+
+  save(): void {
+    try {
+      const raw = JSON.stringify(this.data);
+      this.storage?.setItem(saveKey(this.index.active), raw);
+      this.seen = raw;
+      this.pending = [];
+    } catch {
+      /* storage full/blocked */
+    }
+  }
+
+  /** Change the save without telling the screen: for bookkeeping such as play time. */
+  note(fn: Change): void {
+    this.sync();
+    const now = Date.now();
+    const change = (d: SaveData): void => fn(d, now);
+    change(this.data);
+    this.pending.push(change);
     this.save();
+  }
+
+  update(fn: Change): void {
+    this.note(fn);
     this.listeners.forEach((l) => l(this.data));
   }
 
@@ -312,8 +399,8 @@ export class Store {
   }
 
   recordAnswer(id: string, correct: boolean): void {
-    this.update((d) => {
-      d.srs[id] = review(d.srs[id], correct);
+    this.update((d, now) => {
+      d.srs[id] = review(d.srs[id], correct, now);
       if (correct) d.stats.correct++;
       else d.stats.wrong++;
     });
@@ -324,6 +411,20 @@ export class Store {
       d.fish += fish;
       d.xp += xp;
     });
+  }
+
+  /** Pay for something and own it. Returns false, changing nothing, if it is already owned or there are too few fish. */
+  buy(list: 'unlockedHats' | 'owned' | 'souvenirs', id: string, cost: number): boolean {
+    const can = (d: SaveData): boolean => d.fish >= cost && !d[list].includes(id);
+    // refused means nothing is left to try again later
+    this.sync();
+    if (!can(this.data)) return false;
+    this.update((d) => {
+      if (!can(d)) return;
+      d.fish -= cost;
+      d[list].push(id);
+    });
+    return true;
   }
 
   introduce(ids: string[]): void {
@@ -342,6 +443,7 @@ export class Store {
 
   /** Serialise progress for a backup file. */
   exportJson(): string {
+    this.sync();
     return JSON.stringify({ app: 'catakana', exported: new Date().toISOString(), save: this.data });
   }
 
@@ -350,9 +452,7 @@ export class Store {
     try {
       const parsed: unknown = JSON.parse(text);
       if (!isRecord(parsed) || parsed.app !== 'catakana' || !isValidSave(parsed.save)) return false;
-      this.data = this.load(JSON.stringify(parsed.save));
-      this.save();
-      this.listeners.forEach((l) => l(this.data));
+      this.replace(this.load(JSON.stringify(parsed.save)));
       return true;
     } catch {
       return false;
@@ -361,7 +461,7 @@ export class Store {
 
   /** Every player's progress in one backup file, or null if any player's save can't be read (nothing is guessed). */
   exportAllJson(): string | null {
-    this.save();
+    this.sync();
     const saves: SaveData[] = [];
     for (const id of this.index.ids) {
       if (id === this.index.active) {
@@ -397,7 +497,7 @@ export class Store {
     try {
       const parsed: unknown = JSON.parse(text);
       if (!this.storage || !isRecord(parsed) || parsed.app !== 'catakana' || !Array.isArray(parsed.saves)) return 0;
-      this.save();
+      this.sync();
       const ids = [...this.index.ids];
       let added = 0;
       for (const save of parsed.saves) {
@@ -439,9 +539,14 @@ export class Store {
   }
 
   reset(): void {
-    this.data = defaultSave();
-    this.save();
-    this.listeners.forEach((l) => l(this.data));
+    this.replace(defaultSave());
+  }
+
+  /** Swap in a whole other save. Like any change, it stays pending until the device has room for it. */
+  private replace(next: SaveData): void {
+    const raw = JSON.stringify(next);
+    this.pending = [];
+    this.update((d) => Object.assign(d, JSON.parse(raw)));
   }
 }
 
@@ -503,6 +608,9 @@ function sanitize(p: Record<string, unknown>): SaveData {
   assign('trivia', isRecord);
   out.level = (LEVELS as string[]).includes(p.level as string) ? (p.level as StudyLevel) : levelFromProgress(out);
   for (const k of ['cats', 'introduced', 'unlockedHats', 'stamps', 'souvenirs', 'owned', 'photos', 'daytrips', 'achievements'] as const) assign(k, isStringArray);
+  if (isRecord(p.days)) out.days = Object.fromEntries(Object.entries(p.days).filter(([, v]) => num(v) && v >= 0)) as SaveData['days'];
+  if (isRecord(p.extra) && str(p.extra.day) && num(p.extra.minutes)) out.extra = p.extra as SaveData['extra'];
+  if (isRecord(p.backup) && num(p.backup.at) && num(p.backup.later)) out.backup = p.backup as SaveData['backup'];
   if (isRecord(p.skills)) out.skills = Object.fromEntries(Object.entries(p.skills).filter(([, r]) => isRecord(r) && num(r.correct) && num(r.total) && r.correct >= 0 && r.correct <= r.total)) as SaveData['skills'];
   if (isRecord(p.daily) && str(p.daily.day) && isRecord(p.daily.progress) && isStringArray(p.daily.claimed)) out.daily = p.daily as SaveData['daily'];
   if (isRecord(p.look)) out.look = sanitizeLook(p.look);

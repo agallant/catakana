@@ -52,9 +52,9 @@ export function reviewScreen(app: App): Screen {
     const total = questions.length;
     const r = rewards({ correct, total }, 1);
     store.markPlayed();
-    store.update((d) => {
+    store.update((d, now) => {
       d.stats.rounds++;
-      d.stats.playMs += Date.now() - started;
+      d.stats.playMs += now - started;
     });
     store.addRewards(r.fish, r.xp);
     track(store, { type: 'answers', correct });

@@ -17,7 +17,7 @@ export function collectCat(store: Store, stopId: string, _bonus: boolean): Colle
   const cat = npcCats().find((c) => c.id === `npc:${stopId}`);
   if (!cat || store.data.cats.includes(cat.id)) return null;
   store.update((d) => {
-    d.cats.push(cat.id);
+    if (!d.cats.includes(cat.id)) d.cats.push(cat.id);
   });
   return cat;
 }

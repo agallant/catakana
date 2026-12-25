@@ -22,10 +22,7 @@ export function exploreScreen(app: App, params: string[]): Screen {
       msg.textContent = `You need 🐟${c.souvenir.cost - d.fish} more fish. Play some games!`;
       return;
     }
-    app.store.update((s) => {
-      s.fish -= c.souvenir.cost;
-      s.souvenirs.push(stop.id);
-    });
+    if (!app.store.buy('souvenirs', stop.id, c.souvenir.cost)) return app.render();
     sfx.coin();
     track(app.store, { type: 'buy', kind: 'souvenir' });
     app.render();
