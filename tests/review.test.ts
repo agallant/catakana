@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { REVIEW_SIZE, dueIds, nextDue, reviewQuestion, reviewSession } from '../src/core/review';
+import { REVIEW_SIZE, dueIds, nextDue, reviewQuestion, reviewSession, sameGloss } from '../src/core/review';
 import { reviewScreen, whenDue } from '../src/screens/review';
 import { Store } from '../src/core/store';
 import { ALL_KANA } from '../src/data/kana';
@@ -59,6 +59,14 @@ describe('review questions', () => {
     for (let i = 0; i < 50; i++) expect(reviewQuestion(flower.id)!.choices).not.toContain('nose');
   });
 
+  it('never offers a kanji meaning that shares a translation as a wrong answer', () => {
+    const bad = KANJI.flatMap((k) => range(20).map((n) => ({ k, q: reviewQuestion(`kj:${k.char}`, new Set(), () => (n % 20) / 41)! })))
+      .filter(({ q }) => q.ask.includes('mean'))
+      .flatMap(({ k, q }) => q.choices.filter((c, i) => i !== q.answer && sameGloss(c, k.meaning)).map((c) => `${k.char}: ${c}`));
+    expect(bad).toEqual([]);
+    expect(sameGloss('history', 'history / career')).toBe(true);
+  });
+
   it('shows a word in kanji, with its reading, once the kanji are known', () => {
     const w = ALL_WORDS.find((x) => x.kanji === '電車')!;
     expect(reviewQuestion(w.id)!.prompt).toBe(w.reading);
@@ -92,6 +100,9 @@ describe('a review session', () => {
     expect(whenDue(HOUR, 0)).toBe('in 1 hour');
     expect(whenDue(24 * HOUR, 0)).toBe('tomorrow');
     expect(whenDue(72 * HOUR, 0)).toBe('in 3 days');
+    const early = new Date(2026, 5, 10, 0, 5).getTime();
+    expect(whenDue(new Date(2026, 5, 10, 20, 5).getTime(), early)).toBe('in 20 hours');
+    expect(whenDue(new Date(2026, 5, 11, 0, 30).getTime(), early)).toBe('tomorrow');
   });
 });
 

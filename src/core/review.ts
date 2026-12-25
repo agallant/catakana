@@ -48,6 +48,14 @@ type Draft = Omit<ReviewQuestion, 'id' | 'choices' | 'answer'> & { right: string
 
 const plainMeaning = (en: string): string => en.replace(/\(.*?\)/g, '').trim().toLowerCase();
 
+const glosses = (en: string): string[] => plainMeaning(en).split(/\s*[/,;]\s*/).filter(Boolean);
+
+/** Do two meanings share one of their translations ("history" and "history / career")? */
+export function sameGloss(a: string, b: string): boolean {
+  const other = glosses(b);
+  return glosses(a).some((g) => other.includes(g));
+}
+
 /** The first `n` different strings that aren't `right`. */
 function others(right: string, cands: Iterable<string>, n = 3): string[] {
   const out: string[] = [];
@@ -69,7 +77,7 @@ function kana(id: string, rng: Rng): Draft | null {
 function clash(a: Word, b: Word): boolean {
   const x = plainMeaning(a.en);
   const y = plainMeaning(b.en);
-  return a.reading === b.reading || x.includes(y) || y.includes(x);
+  return a.reading === b.reading || x.includes(y) || y.includes(x) || sameGloss(a.en, b.en);
 }
 
 function word(id: string, rng: Rng, known: ReadonlySet<string>): Draft | null {
@@ -90,7 +98,7 @@ function kanji(char: string, rng: Rng): Draft | null {
   const pool = shuffle(KANJI.filter((o) => o !== k && STOP_BY_ID.get(o.stop)?.tier === tier), rng);
   const reading = primaryReading(k);
   const why = `${k.char} is read ${reading} and means “${k.meaning}”.`;
-  if (rng() < 0.5) return { ask: 'What does this kanji mean?', prompt: k.char, right: k.meaning, wrong: others(k.meaning, pool.map((o) => o.meaning)), jp: false, why, say: reading };
+  if (rng() < 0.5) return { ask: 'What does this kanji mean?', prompt: k.char, right: k.meaning, wrong: others(k.meaning, pool.map((o) => o.meaning).filter((m) => !sameGloss(m, k.meaning))), jp: false, why, say: reading };
   const own = kanjiReadings(k);
   return { ask: 'How is this kanji read?', prompt: k.char, clue: k.meaning, right: reading, wrong: others(reading, pool.map(primaryReading).filter((r) => !own.includes(r))), jp: true, why, say: reading };
 }

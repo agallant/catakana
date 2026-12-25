@@ -7,12 +7,21 @@ import { track } from '../core/progress';
 import { catSvg } from '../ui/cat';
 import { rewards } from './play';
 
+/** Midnight-to-midnight days between two moments on the local calendar (a day can last 23 or 25 hours). */
+function calendarDays(from: number, to: number): number {
+  const day = (t: number): number => {
+    const d = new Date(t);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  return Math.round((day(to) - day(from)) / 86_400_000);
+}
+
 /** "in 2 hours", "tomorrow", "in 5 days" */
 export function whenDue(due: number, now = Date.now()): string {
   const hours = Math.round((due - now) / 3_600_000);
   if (hours < 1) return 'in a few minutes';
-  if (hours < 20) return `in ${hours} hour${hours === 1 ? '' : 's'}`;
-  const days = Math.max(1, Math.round(hours / 24));
+  const days = calendarDays(now, due);
+  if (hours < 20 || days === 0) return `in ${hours} hour${hours === 1 ? '' : 's'}`;
   return days === 1 ? 'tomorrow' : `in ${days} days`;
 }
 

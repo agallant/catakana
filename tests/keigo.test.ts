@@ -31,6 +31,16 @@ describe('keigo', () => {
     expect(keigoDistractors(iku, 1)).toEqual(['{参|まい}ります']);
   });
 
+  it('never offers a form that is just as right in the sentence', () => {
+    const rounds = keigoRounds();
+    const forms = new Set(rounds.map((r) => r.use.form));
+    for (const r of rounds) {
+      for (const also of r.use.also ?? []) expect(forms).toContain(also);
+      expect(keigoDistractors(r, 99).filter((d) => r.use.also?.includes(d))).toEqual([]);
+    }
+    expect(keigoDistractors(rounds.find((r) => r.id === 'keigo:kuru:sonkei')!, 99)).not.toContain('いらっしゃいます');
+  });
+
   it('unlocks at the end of N4 and grows in N2', () => {
     const kawagoe = STOPS.findIndex((s) => s.id === 'kawagoe');
     expect(keigoThrough(kawagoe - 1)).toHaveLength(0);
