@@ -162,6 +162,23 @@ describe('play time in the app', () => {
     expect(stored().days[dayKey()]).toBe(MIN + 30_000);
   });
 
+  it('keeps a limit and extra time chosen while the device is full', () => {
+    const app = start({ kid: true });
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    app.store.update((d) => { d.settings.dailyLimit = 15; allowMore(d); });
+    const allowed = timeLeft(app.store.data)!;
+    vi.advanceTimersByTime(30_000);
+    expect(timeLeft(app.store.data)).toBe(allowed - 30_000);
+    full.mockRestore();
+    vi.advanceTimersByTime(15_000);
+    expect(stored().settings.dailyLimit).toBe(15);
+    expect(timeLeft(stored())).toBe(allowed - 45_000);
+    // and from then on another tab's choice counts again
+    new Store().update((d) => { d.settings.dailyLimit = 30; });
+    vi.advanceTimersByTime(15_000);
+    expect(app.store.data.settings.dailyLimit).toBe(30);
+  });
+
   it('never writes its own older copy when only a smaller save fits', () => {
     start();
     new Store().update((d) => { d.xp = 500; });

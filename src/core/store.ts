@@ -162,6 +162,8 @@ export class Store {
   beforeLeave: (() => void) | null = null;
   /** play time of the active player that could not be written yet */
   private unsaved: ((d: Pick<SaveData, 'days'>) => void)[] = [];
+  /** the last write of this tab's whole copy failed, so it holds changes the device doesn't have */
+  private dirty = false;
   private listeners = new Set<Listener>();
   private storage: Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>> | null;
   private index: PlayerIndex;
@@ -243,6 +245,7 @@ export class Store {
     while (this.index.ids.includes(id)) id += 'x';
     this.index = { active: id, ids: [...this.index.ids, id] };
     this.unsaved = [];
+    this.dirty = false;
     this.saveIndex();
     this.data = defaultSave();
     this.save();
@@ -257,6 +260,7 @@ export class Store {
     this.save();
     this.index = { ...this.index, active: id };
     this.unsaved = [];
+    this.dirty = false;
     this.saveIndex();
     this.data = this.load();
     this.touchStreak();
@@ -286,6 +290,7 @@ export class Store {
     this.index = next;
     if (wasActive) {
       this.unsaved = [];
+      this.dirty = false;
       this.data = this.load();
       this.touchStreak();
       this.listeners.forEach((l) => l(this.data));
@@ -331,7 +336,7 @@ export class Store {
 
   /** Take over the play time and limit another tab saved, plus what this tab couldn't save. Returns the save to write. */
   syncPlayTime(): SaveData | null {
-    const stored = this.stored();
+    const stored = this.dirty ? null : this.stored();
     if (!stored) return null;
     for (const fn of this.unsaved) fn(stored);
     this.data.days = stored.days;
@@ -349,7 +354,7 @@ export class Store {
     this.unsaved.push(fn);
     const stored = this.syncPlayTime();
     if (!stored) {
-      // nothing readable to protect
+      // nothing readable to protect, or changes of our own still to be saved
       fn(this.data);
       return this.save();
     }
@@ -365,7 +370,9 @@ export class Store {
     try {
       this.storage?.setItem(saveKey(this.index.active), JSON.stringify(this.data));
       this.unsaved = [];
+      this.dirty = false;
     } catch {
+      this.dirty = true;
       /* storage full/blocked */
     }
   }
