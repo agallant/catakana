@@ -47,7 +47,8 @@ export function timeLeft(d: LimitSave, day = dayKey()): number | null {
 }
 
 /** A grown-up allows a little more, today only: ten minutes from now, however far past the limit it is. */
-export function allowMore(d: LimitSave, day = dayKey()): void {
+export function allowMore(d: LimitSave, now = Date.now()): void {
+  const day = dayKey(new Date(now));
   const played = (d.days[day] ?? 0) / MIN;
   d.extra = { day, minutes: Math.ceil(Math.max(played, d.settings.dailyLimit + (d.extra.day === day ? d.extra.minutes : 0)) + EXTRA_MINUTES - d.settings.dailyLimit) };
 }

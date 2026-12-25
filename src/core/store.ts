@@ -154,6 +154,8 @@ export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** A change to a save. It may run again on a newer save, so it checks what it needs there and takes the time as given. */
+type Change = (d: SaveData, now: number) => void;
 type Listener = (s: SaveData) => void;
 
 export class Store {
@@ -310,11 +312,11 @@ export class Store {
   }
 
   /** Change one player's save, whether or not they are the one playing. */
-  updatePlayer(id: string, fn: (d: SaveData) => void): void {
+  updatePlayer(id: string, fn: Change): void {
     if (id === this.index.active) return this.update(fn);
     const player = this.everyone().find((p) => p.id === id);
     if (!player) return;
-    fn(player.data);
+    fn(player.data, Date.now());
     try {
       this.storage?.setItem(saveKey(id), JSON.stringify(player.data));
     } catch {
@@ -357,14 +359,16 @@ export class Store {
   }
 
   /** Change the save without telling the screen: for bookkeeping such as play time. */
-  note(fn: (d: SaveData) => void): void {
+  note(fn: Change): void {
     this.sync();
-    fn(this.data);
-    this.pending.push(fn);
+    const now = Date.now();
+    const change = (d: SaveData): void => fn(d, now);
+    change(this.data);
+    this.pending.push(change);
     this.save();
   }
 
-  update(fn: (d: SaveData) => void): void {
+  update(fn: Change): void {
     this.note(fn);
     this.listeners.forEach((l) => l(this.data));
   }
@@ -395,8 +399,8 @@ export class Store {
   }
 
   recordAnswer(id: string, correct: boolean): void {
-    this.update((d) => {
-      d.srs[id] = review(d.srs[id], correct);
+    this.update((d, now) => {
+      d.srs[id] = review(d.srs[id], correct, now);
       if (correct) d.stats.correct++;
       else d.stats.wrong++;
     });
@@ -407,6 +411,18 @@ export class Store {
       d.fish += fish;
       d.xp += xp;
     });
+  }
+
+  /** Pay for something and own it. Returns false, changing nothing, if it is already owned or there are too few fish. */
+  buy(list: 'unlockedHats' | 'owned' | 'souvenirs', id: string, cost: number): boolean {
+    let bought = false;
+    this.update((d) => {
+      bought = d.fish >= cost && !d[list].includes(id);
+      if (!bought) return;
+      d.fish -= cost;
+      d[list].push(id);
+    });
+    return bought;
   }
 
   introduce(ids: string[]): void {
@@ -434,10 +450,7 @@ export class Store {
     try {
       const parsed: unknown = JSON.parse(text);
       if (!isRecord(parsed) || parsed.app !== 'catakana' || !isValidSave(parsed.save)) return false;
-      this.data = this.load(JSON.stringify(parsed.save));
-      this.pending = [];
-      this.save();
-      this.listeners.forEach((l) => l(this.data));
+      this.replace(this.load(JSON.stringify(parsed.save)));
       return true;
     } catch {
       return false;
@@ -524,10 +537,14 @@ export class Store {
   }
 
   reset(): void {
-    this.data = defaultSave();
+    this.replace(defaultSave());
+  }
+
+  /** Swap in a whole other save. Like any change, it stays pending until the device has room for it. */
+  private replace(next: SaveData): void {
+    const raw = JSON.stringify(next);
     this.pending = [];
-    this.save();
-    this.listeners.forEach((l) => l(this.data));
+    this.update((d) => Object.assign(d, JSON.parse(raw)));
   }
 }
 

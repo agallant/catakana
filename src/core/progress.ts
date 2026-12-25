@@ -175,7 +175,7 @@ export function checkAchievements(store: Store, notify = true): Unlock[] {
   const fresh = ACHIEVEMENTS.filter((a) => !d.achievements.includes(a.id) && a.test(d));
   if (fresh.length) {
     store.update((s) => {
-      for (const a of fresh) s.achievements.push(a.id);
+      for (const a of fresh) if (!s.achievements.includes(a.id)) s.achievements.push(a.id);
     });
     for (const a of fresh) out.push({ kind: 'achievement', label: `Achievement: ${a.name}`, emoji: a.emoji });
   }

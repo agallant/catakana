@@ -77,8 +77,7 @@ export class App {
       last = now;
       if (document.hidden || this.resting || !this.store.data.started || now - active > IDLE_MS) return;
       const before = timeLeft(this.store.data);
-      const at = new Date();
-      this.store.note((d) => addPlayTime(d, ms, at));
+      this.store.note((d, at) => addPlayTime(d, ms, new Date(at)));
       const left = timeLeft(this.store.data);
       const WARN = 3 * 60_000;
       if (before !== null && left !== null && before > WARN && left <= WARN) this.toast({ kind: 'quest', emoji: '🥱', label: `${this.store.data.name} is getting sleepy: 3 minutes left today.` });

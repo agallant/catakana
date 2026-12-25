@@ -26,10 +26,7 @@ export function shopScreen(app: App): Screen {
       reaction.replaceChildren(h('p', null, `You need 🐟${it.cost - d.fish} more fish — play some games!`));
       return;
     }
-    app.store.update((s) => {
-      s.fish -= it.cost;
-      s.owned.push(it.id);
-    });
+    if (!app.store.buy('owned', it.id, it.cost)) return app.render();
     sfx.coin();
     track(app.store, { type: 'buy', kind: it.kind });
     if (it.kind === 'food') {

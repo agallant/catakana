@@ -51,8 +51,9 @@ describe('the daily limit', () => {
   });
   it('can be stretched by ten minutes, for that day only', () => {
     const d = save(37);
-    allowMore(d, 'today');
-    expect(timeLeft(d, 'today')).toBe(10 * MIN);
+    d.days[dayKey()] = 37 * MIN;
+    allowMore(d);
+    expect(timeLeft(d)).toBe(10 * MIN);
     d.days.tomorrow = 30 * MIN;
     expect(timeLeft(d, 'tomorrow')).toBe(0);
   });
@@ -152,9 +153,10 @@ describe('play time in the app', () => {
   it('and nothing a tab does undoes progress made in another', () => {
     const app = start();
     const d = app.store.data;
+    const before = d.fish;
     new Store().addRewards(5, 500);
     app.store.addRewards(7, 1);
-    expect([stored().fish, stored().xp]).toEqual([d.fish, 501]);
+    expect([stored().fish, stored().xp]).toEqual([before + 12, 501]);
     // screens that hold on to the save see it too
     expect(app.store.data).toBe(d);
   });
@@ -202,13 +204,51 @@ describe('play time in the app', () => {
     expect(stored().days[dayKey()]).toBe(MIN + 15_000);
   });
 
+  it('keeps extra time on the day it was allowed, even if it is saved later', () => {
+    const app = start({ kid: true, dailyLimit: 15 }, 15 * MIN);
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    const day = dayKey();
+    app.store.update(allowMore);
+    full.mockRestore();
+    vi.setSystemTime(Date.now() + 24 * 60 * MIN);
+    new Store().addRewards(1, 1);
+    app.store.sync();
+    expect(dayKey()).not.toBe(day);
+    expect(stored().extra).toEqual({ day, minutes: 10 });
+  });
+
+  it('buys a thing once, whichever tab gets there first', () => {
+    const app = start();
+    app.store.update((d) => { d.fish = 30; });
+    expect(new Store().buy('owned', 'x', 20)).toBe(true);
+    expect(app.store.buy('owned', 'x', 20)).toBe(false);
+    expect(app.store.buy('owned', 'y', 20)).toBe(false);
+    expect([stored().fish, stored().owned]).toEqual([10, ['x']]);
+  });
+
+  it('keeps a restored backup or an erased save that the device had no room for', () => {
+    const app = start();
+    const other = new Store();
+    const backup = JSON.stringify({ app: 'catakana', save: { ...app.store.data, xp: 900, fish: 1 } });
+    const change = [() => expect(app.store.importJson(backup)).toBe(true), () => app.store.reset()];
+    for (const [i, xp] of [900, 0].entries()) {
+      const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+      change[i]!();
+      full.mockRestore();
+      other.addRewards(0, 7);
+      app.store.addRewards(3, 0);
+      expect(stored().xp).toBe(xp);
+      expect(stored().fish).toBe(app.store.data.fish);
+    }
+  });
+
   it('saves pending changes and notices more time while the cat is asleep', () => {
     const app = start({ kid: true, dailyLimit: 15 }, 15 * MIN);
     app.render();
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     app.store.update((d) => { d.settings.bigText = true; });
     full.mockRestore();
-    new Store().update((d) => allowMore(d));
+    new Store().update(allowMore);
     vi.advanceTimersByTime(15_000);
     expect(app.main.textContent).toBe('the map');
     expect(stored().settings.bigText).toBe(true);
@@ -218,7 +258,7 @@ describe('play time in the app', () => {
     const app = start({ kid: true, dailyLimit: 15 }, 15 * MIN);
     app.render();
     expect(app.main.textContent).toContain('is asleep');
-    new Store().update((d) => allowMore(d));
+    new Store().update(allowMore);
     vi.advanceTimersByTime(15_000);
     expect(app.main.textContent).toBe('the map');
   });

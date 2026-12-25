@@ -47,7 +47,7 @@ function playerCard(app: App, id: string, d: SaveData, redraw: () => void): HTML
           null,
           h('div', { class: 'limit-label', id: `limit-${id}` }, 'Daily limit'),
           h('div', { class: 'chips', role: 'group', 'aria-labelledby': `limit-${id}` }, LIMITS.map((m) => h('button', { class: `chip ${m === limit ? 'on' : ''}`, 'aria-pressed': String(m === limit), onClick: () => set((s) => { s.settings.dailyLimit = m; }) }, m ? `${m} min` : 'None'))),
-          timeLeft(d) === 0 ? h('button', { class: 'btn ghost small', onClick: () => set((s) => allowMore(s)) }, 'Allow 10 more minutes today') : null,
+          timeLeft(d) === 0 ? h('button', { class: 'btn ghost small', onClick: () => set(allowMore) }, 'Allow 10 more minutes today') : null,
         )
       : h('p', { class: 'small' }, 'Daily limits are for players in Young learner mode.'),
   );
@@ -88,7 +88,7 @@ export function restScreen(app: App): Screen {
     h('div', { class: 'result-cat' }, catSvg(store.data.look, 'happy', 140)),
     h('p', null, 'That was a good day of Japanese! Come back tomorrow. おやすみ！'),
     others ? h('button', { class: 'btn ghost', onClick: () => app.go('who') }, 'Someone else is playing') : null,
-    h('button', { class: 'btn ghost', onClick: () => fill(more, gateForm(() => { store.update((d) => allowMore(d)); app.render(); })) }, 'Grown-ups: 10 more minutes'),
+    h('button', { class: 'btn ghost', onClick: () => fill(more, gateForm(() => { store.update(allowMore); app.render(); })) }, 'Grown-ups: 10 more minutes'),
     more,
     h('div', { class: 'row' }, h('button', { class: 'btn ghost', onClick: () => app.go('settings') }, '⚙️ Settings')),
   );

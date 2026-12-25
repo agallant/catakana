@@ -18,15 +18,12 @@ export function catsScreen(app: App): Screen {
         onClick: () => {
           if (!have) {
             if (d.fish < hat.cost) return void sfx.wrong();
-            app.store.update((s) => {
-              s.fish -= hat.cost;
-              s.unlockedHats.push(hat.id);
-            });
+            if (!app.store.buy('unlockedHats', hat.id, hat.cost)) return app.render();
             // the 8th outfit unlocks Fashionista right away
             checkAchievements(app.store);
           }
           app.store.update((s) => {
-            s.look.hat = hat.id;
+            if (hat.cost === 0 || s.unlockedHats.includes(hat.id)) s.look.hat = hat.id;
           });
           sfx.coin();
           app.render();

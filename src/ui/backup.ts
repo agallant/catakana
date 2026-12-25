@@ -67,7 +67,7 @@ export function backupCard(app: App): HTMLElement {
       'div',
       { class: 'row' },
       backupButton(app, { label: everyone ? 'Back up everyone' : 'Back up now', everyone, class: 'btn primary', onSaved: () => app.render() }),
-      h('button', { class: 'btn ghost', onClick: () => { app.store.update((d) => remindLater(d)); app.render(); } }, 'Later'),
+      h('button', { class: 'btn ghost', onClick: () => { app.store.update(remindLater); app.render(); } }, 'Later'),
     ),
   );
 }
