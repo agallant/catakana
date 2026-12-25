@@ -2,7 +2,7 @@ import type { App, Screen } from '../ui/app';
 import { getLevel, getPref, setPref } from '../core/prefs';
 import { h } from '../ui/dom';
 import { ALL_KANA, KANA_GROUPS, type Script } from '../data/kana';
-import { learnedKanaThrough, unitIndexFor, wordsThrough } from '../core/curriculum';
+import { learnedKanaThrough, practiceUnit, wordsThrough } from '../core/curriculum';
 import { kanjiThrough } from '../core/items';
 import { phrasesThrough } from '../games/shadow';
 import { GAMES } from '../games';
@@ -10,13 +10,14 @@ import { gameList } from '../ui/gamelist';
 import { speak } from '../core/audio';
 import { dueIds } from '../core/review';
 import { mastery, isDue } from '../core/srs';
-import { STOPS } from '../data/journey';
+import { LEVELS, STOPS } from '../data/journey';
 
 /** Free practice hub + kana chart with mastery heat. */
-export function dojoScreen(app: App): Screen {
+export function dojoScreen(app: App, params: string[] = []): Screen {
   const d = app.store.data;
-  // practice covers everything up to the lesson you are on at your level
-  const idx = unitIndexFor(d.level, d);
+  // practice covers everything up to the lesson you are on at your level, or at the level My progress sent you from
+  const study = LEVELS.find((l) => l === params[0]) ?? d.level;
+  const idx = practiceUnit(study, d);
   const learned = learnedKanaThrough(idx);
   // include stops visited but whose group is ahead of unlocked? Only learned kana are practicable.
   type Tab = Script | 'words' | 'kanji' | 'phrases';
@@ -121,6 +122,7 @@ export function dojoScreen(app: App): Screen {
     dueCount
       ? h('button', { class: 'btn review-btn', onClick: () => app.go('review') }, '🔁 Today’s review', h('small', null, `${dueCount} ready to see again`))
       : null,
+    study === d.level ? null : h('p', { class: 'hint' }, `Practising ${study} for now. Your level is still ${d.level}.`),
     h('p', { class: 'hint' }, 'Pick a game to practise everything you have learned so far.'),
     gameList(GAMES.filter((g) => g.available?.(idx) ?? true), (g) =>
       h('button', { class: 'game-card', onClick: () => app.go(`play/${stop.id}/${g.id}/${level}/review`) }, h('span', { class: 'game-emoji' }, g.emoji), h('span', { class: 'game-info' }, h('strong', null, g.name), h('small', null, g.blurb)), h('span', { class: `skill skill-${g.skill}` }, g.skill)),

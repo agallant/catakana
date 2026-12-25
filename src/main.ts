@@ -16,6 +16,7 @@ import { shopScreen } from './screens/shop';
 import { placementScreen } from './screens/placement';
 import { whoScreen } from './screens/who';
 import { reviewScreen } from './screens/review';
+import { progressScreen } from './screens/progress';
 import { registerSW } from 'virtual:pwa-register';
 
 const root = document.getElementById('app');
@@ -37,6 +38,7 @@ app.register('shop', shopScreen);
 app.register('placement', placementScreen);
 app.register('who', whoScreen);
 app.register('review', reviewScreen);
+app.register('progress', progressScreen);
 app.render();
 
 registerSW({ immediate: true });

@@ -9,6 +9,7 @@ import { sfx } from '../core/audio';
 import { collectCat } from '../core/cats';
 import { romajiHints } from '../core/romaji';
 import { track } from '../core/progress';
+import { addRound, skillKey } from '../core/readiness';
 import { unitsOf } from '../core/curriculum';
 
 export function rewards(summary: Summary, level: Level): { stars: 0 | 1 | 2 | 3; fish: number; xp: number } {
@@ -35,7 +36,7 @@ export function playScreen(app: App, params: string[]): Screen {
   const stopIndex = STOPS.indexOf(unit);
   const stop = STOP_BY_ID.get(app.place) ?? unit;
   const review = params[3] === 'review';
-  const home = review ? 'dojo' : `stop/${stop.id}/${unit.id}`;
+  const home = review ? (unit.tier === app.store.data.level ? 'dojo' : `dojo/${unit.tier}`) : `stop/${stop.id}/${unit.id}`;
   const root = h('div', { class: 'screen play' });
   // Practice what has been introduced in lessons; fall back to everything if that's too little.
   const known = new Set(app.store.data.introduced);
@@ -67,6 +68,8 @@ export function playScreen(app: App, params: string[]): Screen {
       app.store.update((d) => {
         d.stats.rounds++;
         d.stats.playMs += Date.now() - started;
+        const key = skillKey(unit.tier, game.skill);
+        d.skills[key] = addRound(d.skills[key], summary.correct, summary.total);
       });
       const before = app.store.data.stops[unit.id] ?? 0;
       if (r.stars > 0) app.store.setStars(unit.id, r.stars);

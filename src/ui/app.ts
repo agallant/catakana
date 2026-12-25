@@ -31,7 +31,7 @@ export class App {
   /** where the visit began, so a deep link survives the "Who's playing?" question */
   private resume = '';
   private routes = new Map<string, ScreenFactory>();
-  private chrome = new Set<string>(['map', 'dojo', 'cats', 'settings', 'stop', 'explore', 'passport', 'shop']);
+  private chrome = new Set<string>(['map', 'dojo', 'cats', 'settings', 'stop', 'explore', 'passport', 'shop', 'progress']);
 
   constructor(readonly root: HTMLElement) {
     this.askWho = this.store.players().length > 1;
@@ -163,7 +163,7 @@ export class App {
         h(
           'button',
           {
-            class: `nav-btn ${active === r || (r === 'map' && (active === 'stop' || active === 'explore')) ? 'active' : ''}`,
+            class: `nav-btn ${active === r || (r === 'map' && (active === 'stop' || active === 'explore' || active === 'progress')) ? 'active' : ''}`,
             onClick: () => {
               sfx.tap();
               this.go(r);
