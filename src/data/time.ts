@@ -158,7 +158,7 @@ export function durationDistractors(unit: DurationUnit, n: number): string[] {
   const right = durationReadings(unit, n);
   const cands: (string | undefined)[] = [];
   if (unit === 'hour') {
-    cands.push(NUMS[n] + 'じかん', hourReadings(n)[0]);
+    cands.push(number(n) + 'じかん', hourReadings(n)[0]);
   } else if (unit === 'week') {
     cands.push(NUMS[n] + 'しゅうかん', NUMS[n] + 'しゅう', n === 6 ? 'ろっしゅうかん' : undefined);
   } else if (unit === 'month') {

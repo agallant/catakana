@@ -71,7 +71,7 @@ let streak = 0;
 /** Common chrome: back button, progress bar, a cat mascot who reacts. */
 export { startingLives } from '../core/kid';
 
-export function shell(ctx: GameContext, title: string): Shell {
+export function shell(ctx: Pick<GameContext, 'root' | 'store' | 'quit'>, title: string): Shell {
   streak = 0;
   const progress = h('div', { class: 'progress-fill' });
   // hearts are emoji, so screen readers get a plain count instead

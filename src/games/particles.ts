@@ -5,7 +5,7 @@ import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle, type SrsRecord } from '../core/srs';
 import { BLANK, PARTICLES, particleDistractors, type ParticleItem } from '../data/particles';
 import { STOPS } from '../data/journey';
-import { readingOf } from '../screens/explore';
+import { readingOf } from '../core/furigana';
 
 /** Particle sentences unlocked at or before stop `stopIndex`. */
 export function particlesThrough(stopIndex: number): ParticleItem[] {

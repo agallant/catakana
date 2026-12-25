@@ -11,6 +11,8 @@ export interface KeigoUse {
   /** example with ＿＿ where the form goes */
   ex: string;
   en: string;
+  /** forms of other verbs that are just as right here, so never offered as wrong */
+  also?: string[];
 }
 
 export interface KeigoVerb {
@@ -36,12 +38,12 @@ export const KEIGO: KeigoVerb[] = [
   {
     id: 'iku', plain: '{行|い}く', masu: '{行|い}きます', en: 'go', from: BASIC,
     sonkei: { form: 'いらっしゃいます', ex: 'お{客|きゃく}さまは {明日|あした} {京都|きょうと}へ ＿＿か。', en: 'Are you (the guest) going to Kyoto tomorrow?' },
-    kenjo: { form: '{参|まい}ります', ex: '{明日|あした}、わたしが そちらへ ＿＿。', en: 'I will go over there tomorrow.' },
+    kenjo: { form: '{参|まい}ります', ex: '{明日|あした}、わたしが そちらへ ＿＿。', en: 'I will go over there tomorrow.', also: ['{伺|うかが}います'] },
   },
   {
     id: 'kuru', plain: '{来|く}る', masu: '{来|き}ます', en: 'come', from: BASIC,
-    sonkei: { form: 'お{見|み}えになります', ex: 'お{客|きゃく}さまは もうすぐ ＿＿。', en: 'The guest will arrive soon.' },
-    kenjo: { form: '{参|まい}ります', ex: '{三時|さんじ}に また ＿＿。', en: 'I will come again at three.' },
+    sonkei: { form: 'お{見|み}えになります', ex: 'お{客|きゃく}さまは もうすぐ ＿＿。', en: 'The guest will arrive soon.', also: ['いらっしゃいます'] },
+    kenjo: { form: '{参|まい}ります', ex: '{三時|さんじ}に また ＿＿。', en: 'I will come again at three.', also: ['{伺|うかが}います'] },
   },
   {
     id: 'iru', plain: 'いる', masu: 'います', en: 'be (somewhere)', from: BASIC,
@@ -114,8 +116,8 @@ export const KEIGO: KeigoVerb[] = [
   },
   {
     id: 'yomu', plain: '{読|よ}む', masu: '{読|よ}みます', en: 'read', from: FORMAL,
-    sonkei: { form: 'お{読|よ}みになります', ex: 'この {記事|きじ}を ＿＿か。', en: 'Would you like to read this article?' },
-    kenjo: { form: '{拝読|はいどく}します', ex: '{先生|せんせい}の {新|あたら}しい ご{本|ほん}を ＿＿。', en: 'I will read your new book, sensei.' },
+    sonkei: { form: 'お{読|よ}みになります', ex: 'この {記事|きじ}を ＿＿か。', en: 'Would you like to read this article?', also: ['ご{覧|らん}になります'] },
+    kenjo: { form: '{拝読|はいどく}します', ex: '{先生|せんせい}の {新|あたら}しい ご{本|ほん}を ＿＿。', en: 'I will read your new book, sensei.', also: ['{拝見|はいけん}します'] },
   },
   {
     id: 'kariru', plain: '{借|か}りる', masu: '{借|か}ります', en: 'borrow', from: FORMAL,
@@ -123,7 +125,7 @@ export const KEIGO: KeigoVerb[] = [
   },
   {
     id: 'hikiukeru', plain: '{引|ひ}き{受|う}ける', masu: '{引|ひ}き{受|う}けます', en: 'take on, accept', from: FORMAL,
-    kenjo: { form: '{承|うけたまわ}ります', ex: 'ご{注文|ちゅうもん}は わたくしが ＿＿。', en: 'I will take your order.' },
+    kenjo: { form: '{承|うけたまわ}ります', ex: 'ご{注文|ちゅうもん}は わたくしが ＿＿。', en: 'I will take your order.', also: ['{伺|うかが}います'] },
   },
   {
     id: 'omou', plain: '{思|おも}う', masu: '{思|おも}います', en: 'think, feel', from: FORMAL,
@@ -171,7 +173,7 @@ export function keigoDistractors(round: KeigoRound, n: number, verbs: KeigoVerb[
   const cands = [round.verb[other]?.form, round.verb.masu, ...verbs.filter((v) => v !== round.verb).map((v) => v[round.dir]?.form)];
   const out: string[] = [];
   for (const c of cands) {
-    if (c && c !== round.use.form && !out.includes(c)) out.push(c);
+    if (c && c !== round.use.form && !round.use.also?.includes(c) && !out.includes(c)) out.push(c);
     if (out.length >= n) break;
   }
   return out;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KEIGO, keigoDistractors, keigoRounds } from '../src/data/keigo';
 import { STOP_BY_ID, STOPS } from '../src/data/journey';
-import { readingOf } from '../src/screens/explore';
+import { readingOf } from '../src/core/furigana';
 import { keigoThrough } from '../src/games/keigo';
 
 describe('keigo', () => {
@@ -29,6 +29,16 @@ describe('keigo', () => {
     }
     const iku = rounds.find((r) => r.id === 'keigo:iku:sonkei')!;
     expect(keigoDistractors(iku, 1)).toEqual(['{参|まい}ります']);
+  });
+
+  it('never offers a form that is just as right in the sentence', () => {
+    const rounds = keigoRounds();
+    const forms = new Set(rounds.map((r) => r.use.form));
+    for (const r of rounds) {
+      for (const also of r.use.also ?? []) expect(forms).toContain(also);
+      expect(keigoDistractors(r, 99).filter((d) => r.use.also?.includes(d))).toEqual([]);
+    }
+    expect(keigoDistractors(rounds.find((r) => r.id === 'keigo:kuru:sonkei')!, 99)).not.toContain('いらっしゃいます');
   });
 
   it('unlocks at the end of N4 and grows in N2', () => {

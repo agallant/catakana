@@ -1,3 +1,4 @@
+import { dueIds } from '../core/review';
 import type { App, Screen } from '../ui/app';
 import { h, ruby, s } from '../ui/dom';
 import { LEVELS, LEVEL_BLURB, STOPS, TRANSPORT_EMOJI } from '../data/journey';
@@ -110,6 +111,7 @@ export function mapScreen(app: App): Screen {
     }),
   );
 
+  const due = dueIds(d.srs).length;
   const now = new Date();
   const event = eventFor(now);
   const season = seasonFor(now);
@@ -143,6 +145,9 @@ export function mapScreen(app: App): Screen {
         done && up ? h('button', { class: 'btn ghost small', onClick: () => { app.store.update((st) => { st.level = up; }); app.go('map'); } }, `Move up to ${up}`) : null,
       ),
     ),
+    due
+      ? h('button', { class: 'btn review-btn', onClick: () => app.go('review') }, '🔁 Today’s review', h('small', null, `${due} ready to see again`))
+      : null,
     h(
       'section',
       { class: 'level-card' },

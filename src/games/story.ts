@@ -5,7 +5,7 @@ import { chime, shell } from './common';
 import { shuffle } from '../core/srs';
 import { STORIES, type Story } from '../data/stories';
 import { STOPS } from '../data/journey';
-import { readingOf } from '../screens/explore';
+import { readingOf } from '../core/furigana';
 
 const stopOf = (s: Story): number => STOPS.findIndex((st) => st.id === s.from);
 
