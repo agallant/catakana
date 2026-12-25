@@ -3,7 +3,7 @@ import { h } from '../ui/dom';
 import { hasJapaneseVoice, speak, sfx } from '../core/audio';
 import { Store, type FuriganaMode } from '../core/store';
 import { applyKidPreset, checkGate, makeGate } from '../core/kid';
-import { exportSave } from '../ui/backup';
+import { backupButton } from '../ui/backup';
 import { backedUp } from '../core/playtime';
 import { BUILD_LABEL, BUILD_SHA } from '../core/build';
 
@@ -68,9 +68,9 @@ export function settingsScreen(app: App): Screen {
       h(
         'div',
         { class: 'row' },
-        h('button', { class: 'btn ghost', onClick: () => { if (grownUp(app)) exportSave(app, false); } }, '💾 Export progress'),
+        backupButton(app, { label: '💾 Export progress', everyone: false, allowed: () => grownUp(app) }),
         app.store.players().length > 1
-          ? h('button', { class: 'btn ghost', onClick: () => { if (grownUp(app)) exportSave(app, true); } }, '💾 Export everyone')
+          ? backupButton(app, { label: '💾 Export everyone', everyone: true, allowed: () => grownUp(app) })
           : null,
         importButton(app),
       ),

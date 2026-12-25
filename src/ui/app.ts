@@ -27,6 +27,8 @@ export class App {
   /** the place you are visiting (a stop id); lessons and games happen there, whatever your level */
   place = '';
   private current: Screen | null = null;
+  /** the cat is asleep: a daily limit has been reached */
+  private resting = false;
   /** ask "Who's playing?" once per visit when the device has more than one player */
   private askWho = false;
   /** where the visit began, so a deep link survives the "Who's playing?" question */
@@ -62,22 +64,29 @@ export class App {
   /** Count time while the app is on screen and somebody is using it, and warn before a daily limit runs out. */
   private watchPlayTime(): void {
     const TICK = 15_000;
-    let active = Date.now();
-    let last = Date.now();
-    const touch = (): void => { active = Date.now(); };
+    // not the time of day, which can be changed or jump
+    const clock = (): number => performance.now();
+    let active = clock();
+    let last = clock();
+    const touch = (): void => { active = clock(); };
     for (const e of ['pointerdown', 'keydown'] as const) window.addEventListener(e, touch, { passive: true });
-    window.setInterval(() => {
-      const now = Date.now();
+    const count = (): void => {
+      const now = clock();
       // a device that slept wakes up with one long gap: count one tick at most
       const ms = Math.min(now - last, TICK);
       last = now;
-      if (document.hidden || !this.store.data.started || now - active > IDLE_MS) return;
+      if (document.hidden || this.resting || !this.store.data.started || now - active > IDLE_MS) return;
       const before = timeLeft(this.store.data);
-      this.store.note((d) => addPlayTime(d, ms));
+      this.store.notePlayTime((d) => addPlayTime(d, ms));
       const left = timeLeft(this.store.data);
       const WARN = 3 * 60_000;
       if (before !== null && left !== null && before > WARN && left <= WARN) this.toast({ kind: 'quest', emoji: '🥱', label: `${this.store.data.name} is getting sleepy: 3 minutes left today.` });
-    }, TICK);
+    };
+    // a new day has begun, or another tab allowed more time
+    const wakeUp = (): void => { if (this.resting && timeLeft(this.store.data) !== 0) this.render(); };
+    window.setInterval(() => { count(); wakeUp(); }, TICK);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeUp(); });
+    this.store.beforeLeave = count;
   }
 
   /** The screens still open once a young learner's time for today is up. */
@@ -143,6 +152,7 @@ export class App {
     }
     const { name: asked, params } = this.route();
     const name = timeLeft(this.store.data) === 0 && !App.AFTER_HOURS.has(asked) ? 'rest' : asked;
+    this.resting = name === 'rest';
     const f = this.routes.get(name) ?? this.routes.get('map')!;
     this.current?.dispose?.();
     window.speechSynthesis?.cancel?.();

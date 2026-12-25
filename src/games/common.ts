@@ -143,7 +143,7 @@ export function shell(ctx: Pick<GameContext, 'root' | 'store' | 'quit'>, title: 
       return new Promise((resolve) => {
         const go = h('button', { class: 'btn primary small', onClick: () => { go.remove(); resolve(); } }, 'Got it ▶');
         // holding down the Enter that sent the answer must not press this too
-        go.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });
+        go.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
         chat.appendChild(go);
         go.focus();
       });

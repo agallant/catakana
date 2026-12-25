@@ -9,13 +9,18 @@ const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 
 describe('play time', () => {
-  it('adds up per day and forgets old days', () => {
+  it('adds up per day and forgets days over a month old, however few there are', () => {
     const d = defaultSave();
-    for (let i = 1; i <= 60; i++) addPlayTime(d, MIN, `2026-0${1 + Math.floor((i - 1) / 28)}-${String(((i - 1) % 28) + 1).padStart(2, '0')}`);
-    expect(Object.keys(d.days)).toHaveLength(35);
-    addPlayTime(d, 2 * MIN, '2026-03-04');
-    expect(d.days['2026-03-04']).toBe(3 * MIN);
-    expect(d.days['2026-01-01']).toBeUndefined();
+    addPlayTime(d, MIN, new Date(2026, 0, 1, 12));
+    addPlayTime(d, MIN, new Date(2026, 1, 3, 12));
+    expect(Object.keys(d.days)).toEqual(['2026-01-01', '2026-02-03']);
+    addPlayTime(d, 2 * MIN, new Date(2026, 1, 5, 12));
+    expect(d.days).toEqual({ '2026-02-03': MIN, '2026-02-05': 2 * MIN });
+  });
+  it('shares time out when midnight passes', () => {
+    const d = defaultSave();
+    addPlayTime(d, 15_000, new Date(2026, 2, 1, 0, 0, 5));
+    expect(d.days).toEqual({ '2026-02-28': 10_000, '2026-03-01': 5_000 });
   });
   it('shows a week ending today, across a month end', () => {
     const d = { days: { '2026-02-27': 10 * MIN, '2026-03-02': 25 * MIN, '2026-02-20': 99 * MIN } };
@@ -111,6 +116,79 @@ describe('in the app', () => {
   });
 });
 
+describe('play time in the app', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 4, 5, 18) });
+    localStorage.clear();
+    location.hash = '';
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const start = (set: Partial<ReturnType<typeof defaultSave>['settings']> = {}, played = 0) => {
+    const d = defaultSave();
+    d.started = true;
+    Object.assign(d.settings, set);
+    if (played) d.days[dayKey()] = played;
+    localStorage.setItem('catakana.save.v1', JSON.stringify(d));
+    const app = new App(document.body.appendChild(document.createElement('div')));
+    app.register('map', () => ({ el: h('p', null, 'the map') }));
+    app.register('rest', restScreen);
+    window.dispatchEvent(new Event('pointerdown'));
+    return app;
+  };
+  const stored = () => JSON.parse(localStorage.getItem('catakana.save.v1')!) as ReturnType<typeof defaultSave>;
+
+  it('keeps what another tab saved', () => {
+    const app = start();
+    const other = new Store();
+    other.update((d) => { d.xp = 500; });
+    vi.advanceTimersByTime(MIN);
+    expect(stored().xp).toBe(500);
+    // both tabs' time counts
+    expect(stored().days[dayKey()]).toBeGreaterThanOrEqual(MIN);
+    expect(app.store.data.days).toEqual(stored().days);
+  });
+
+  it('still counts when the device has no room to save', () => {
+    const app = start();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    vi.advanceTimersByTime(MIN);
+    full.mockRestore();
+    expect(app.store.data.days[dayKey()]).toBe(MIN);
+  });
+
+  it('is not undone by turning the clock back', () => {
+    const app = start();
+    vi.advanceTimersByTime(MIN);
+    vi.setSystemTime(new Date(2026, 4, 5, 17));
+    vi.advanceTimersByTime(MIN);
+    expect(app.store.data.days[dayKey()]).toBe(2 * MIN);
+  });
+
+  it('goes to whoever was playing when players change', () => {
+    const app = start();
+    app.store.update((d) => { d.name = 'First'; });
+    vi.advanceTimersByTime(13_000);
+    app.store.addPlayer();
+    app.store.update((d) => { d.started = true; d.name = 'Second'; });
+    vi.advanceTimersByTime(2_000);
+    const minutes = Object.fromEntries(app.store.everyone().map((p) => [p.data.name, p.data.days[dayKey()]]));
+    expect(minutes).toEqual({ First: 13_000, Second: 2_000 });
+  });
+
+  it('wakes the cat on the next day without a grown-up', () => {
+    const app = start({ kid: true, dailyLimit: 15 }, 15 * MIN);
+    app.render();
+    expect(app.main.textContent).toContain('is asleep');
+    // a grown-up can still get to the settings
+    expect([...app.main.querySelectorAll('button')].some((b) => b.textContent === '⚙️ Settings')).toBe(true);
+    vi.advanceTimersByTime(5 * 60 * MIN);
+    expect(app.main.textContent).toContain('is asleep');
+    vi.advanceTimersByTime(2 * 60 * MIN);
+    expect(app.main.textContent).toBe('the map');
+  });
+});
+
 describe('the grown-up corner', () => {
   const app = (kid: boolean) => {
     const m = new Map<string, string>();
@@ -149,5 +227,37 @@ describe('the grown-up corner', () => {
 
   it('opens straight away on a device without young learners', () => {
     expect(grownupsScreen(app(false)).el.textContent).toContain('in the last 7 days');
+  });
+
+  describe('backups', () => {
+    beforeEach(() => {
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }));
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    });
+    afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+    it('count only once the file is said to be saved', () => {
+      const a = app(false);
+      const { el } = grownupsScreen(a);
+      press(el, '💾 Save a backup');
+      expect(a.store.data.backup.at).toBe(0);
+      press(el, 'No');
+      expect(el.textContent).not.toContain('Did the backup file save?');
+      expect(a.store.data.backup.at).toBe(0);
+      press(el, '💾 Save a backup');
+      press(el, 'Yes, it’s saved');
+      expect(a.store.everyone().every((p) => p.data.backup.at > 0)).toBe(true);
+    });
+
+    it('say so when a player cannot be read, instead of leaving them out', () => {
+      const a = app(false);
+      const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+      vi.spyOn(a.store, 'everyone').mockReturnValue([{ id: 'main', data: a.store.data }]);
+      vi.spyOn(a.store, 'exportAllJson').mockReturnValue(null);
+      const { el } = grownupsScreen(a);
+      press(el, '💾 Save a backup');
+      expect(alert).toHaveBeenCalledOnce();
+      expect(el.textContent).not.toContain('Did the backup file save?');
+    });
   });
 });

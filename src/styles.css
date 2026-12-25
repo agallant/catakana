@@ -381,3 +381,4 @@ html.kid, html.big-text, html.kid body, html.big-text body { font-size: 19px; }
 .week-bar { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--meter); }
 .limit-label { font-weight: 700; margin-bottom: 6px; } .grownups .chips { margin: 0 0 10px; }
 .gate { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 16px 0; font-weight: 700; }
+.backup-ask:not(:empty) { margin-top: 10px; } .backup-ask p { margin: 0 0 8px; font-weight: 700; } .backup-ask .btn { min-height: 44px; }

@@ -158,6 +158,8 @@ type Listener = (s: SaveData) => void;
 
 export class Store {
   data: SaveData;
+  /** called while the player who is about to stop playing is still the active one */
+  beforeLeave: (() => void) | null = null;
   private listeners = new Set<Listener>();
   private storage: Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>> | null;
   private index: PlayerIndex;
@@ -233,6 +235,7 @@ export class Store {
   /** Start a fresh save for another player and make it the active one. Returns false at the player limit. */
   addPlayer(): boolean {
     if (this.index.ids.length >= MAX_PLAYERS) return false;
+    this.beforeLeave?.();
     this.save();
     let id = `p${Date.now().toString(36)}`;
     while (this.index.ids.includes(id)) id += 'x';
@@ -247,6 +250,7 @@ export class Store {
   /** Switch to another player's save. */
   switchPlayer(id: string): void {
     if (id === this.index.active || !this.index.ids.includes(id)) return;
+    this.beforeLeave?.();
     this.save();
     this.index = { ...this.index, active: id };
     this.saveIndex();
@@ -263,7 +267,8 @@ export class Store {
     const at = this.index.ids.indexOf(id);
     if (this.index.ids.length <= 1 || at < 0 || !this.storage?.removeItem) return false;
     const wasActive = id === this.index.active;
-    if (!wasActive) this.save();
+    if (wasActive) this.beforeLeave?.();
+    else this.save();
     const ids = this.index.ids.filter((x) => x !== id);
     const next: PlayerIndex = { active: wasActive ? (ids[at] ?? ids[0]!) : this.index.active, ids };
     if (!this.saveIndex(next)) return false;
@@ -309,8 +314,25 @@ export class Store {
     }
   }
 
-  /** Change the save without telling the screen: for bookkeeping such as play time. */
-  note(fn: (d: SaveData) => void): void {
+  /**
+   * Record play time without telling the screen. This happens on a timer, so it changes the stored save rather than
+   * writing out this tab's copy: another tab may have saved newer progress.
+   */
+  notePlayTime(fn: (d: Pick<SaveData, 'days'>) => void): void {
+    try {
+      const key = saveKey(this.index.active);
+      const raw = this.storage?.getItem(key);
+      if (raw && isRecord(JSON.parse(raw))) {
+        const stored = this.load(raw);
+        fn(stored);
+        this.storage?.setItem(key, JSON.stringify(stored));
+        this.data.days = stored.days;
+        this.data.extra = stored.extra;
+        return;
+      }
+    } catch {
+      /* storage full/blocked: count in this tab at least */
+    }
     fn(this.data);
     this.save();
   }

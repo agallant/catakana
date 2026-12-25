@@ -7,11 +7,15 @@ const KEEP_DAYS = 35;
 export const IDLE_MS = 2 * 60_000;
 const MIN = 60_000;
 
-/** Add playing time to a day, forgetting days that are more than a month old. */
-export function addPlayTime(d: Pick<SaveData, 'days'>, ms: number, day = dayKey()): void {
-  d.days[day] = (d.days[day] ?? 0) + ms;
-  const keep = Object.keys(d.days).sort().slice(-KEEP_DAYS);
-  if (keep.length < Object.keys(d.days).length) d.days = Object.fromEntries(keep.map((k) => [k, d.days[k]!]));
+/** Add playing time that ends now, sharing it out when it began before midnight, and forget days over a month old. */
+export function addPlayTime(d: Pick<SaveData, 'days'>, ms: number, now = new Date()): void {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const add = (day: string, t: number): void => { d.days[day] = (d.days[day] ?? 0) + t; };
+  const today = Math.min(ms, now.getTime() - midnight.getTime());
+  add(dayKey(now), today);
+  if (ms > today) add(dayKey(new Date(midnight.getTime() - 1)), ms - today);
+  const oldest = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - KEEP_DAYS + 1));
+  if (Object.keys(d.days).some((k) => k < oldest)) d.days = Object.fromEntries(Object.entries(d.days).filter(([k]) => k >= oldest));
 }
 
 export interface DayTime {

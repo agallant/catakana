@@ -2,7 +2,7 @@ import type { App, Screen } from '../ui/app';
 import { fill, h } from '../ui/dom';
 import { catSvg } from '../ui/cat';
 import { gateForm } from '../ui/gate';
-import { backupCard, exportSave } from '../ui/backup';
+import { backupButton, backupCard } from '../ui/backup';
 import { LIMITS, allowMore, backupDue, timeLeft, week, type DayTime } from '../core/playtime';
 import type { SaveData } from '../core/store';
 
@@ -67,7 +67,7 @@ export function grownupsScreen(app: App): Screen {
       backupDue(app.store.data) ? backupCard(app) : null,
       everyone.map((p) => playerCard(app, p.id, p.data, draw)),
       h('p', { class: 'small' }, 'When the limit is reached, a round in progress can be finished, then the cat goes to sleep until tomorrow.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn ghost', onClick: () => { exportSave(app, everyone.length > 1); draw(); } }, '💾 Save a backup'), back),
+      h('div', { class: 'row' }, backupButton(app, { label: '💾 Save a backup', everyone: app.store.players().length > 1, onSaved: draw }), back),
     );
   };
   // anyone on a device with a young learner could be that young learner
@@ -90,6 +90,7 @@ export function restScreen(app: App): Screen {
     others ? h('button', { class: 'btn ghost', onClick: () => app.go('who') }, 'Someone else is playing') : null,
     h('button', { class: 'btn ghost', onClick: () => fill(more, gateForm(() => { store.update((d) => allowMore(d)); app.render(); })) }, 'Grown-ups: 10 more minutes'),
     more,
+    h('div', { class: 'row' }, h('button', { class: 'btn ghost', onClick: () => app.go('settings') }, '⚙️ Settings')),
   );
   return { el };
 }
