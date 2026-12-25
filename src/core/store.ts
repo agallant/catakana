@@ -160,6 +160,8 @@ export class Store {
   data: SaveData;
   /** called while the player who is about to stop playing is still the active one */
   beforeLeave: (() => void) | null = null;
+  /** play time of the active player that could not be written yet */
+  private unsaved: ((d: Pick<SaveData, 'days'>) => void)[] = [];
   private listeners = new Set<Listener>();
   private storage: Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>> | null;
   private index: PlayerIndex;
@@ -240,6 +242,7 @@ export class Store {
     let id = `p${Date.now().toString(36)}`;
     while (this.index.ids.includes(id)) id += 'x';
     this.index = { active: id, ids: [...this.index.ids, id] };
+    this.unsaved = [];
     this.saveIndex();
     this.data = defaultSave();
     this.save();
@@ -253,6 +256,7 @@ export class Store {
     this.beforeLeave?.();
     this.save();
     this.index = { ...this.index, active: id };
+    this.unsaved = [];
     this.saveIndex();
     this.data = this.load();
     this.touchStreak();
@@ -281,6 +285,7 @@ export class Store {
     }
     this.index = next;
     if (wasActive) {
+      this.unsaved = [];
       this.data = this.load();
       this.touchStreak();
       this.listeners.forEach((l) => l(this.data));
@@ -314,32 +319,52 @@ export class Store {
     }
   }
 
+  /** The active player's save as it is on the device now, which another tab may have changed. */
+  private stored(): SaveData | null {
+    try {
+      const raw = this.storage?.getItem(saveKey(this.index.active));
+      return raw && isRecord(JSON.parse(raw)) ? this.load(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Take over the play time and limit another tab saved, plus what this tab couldn't save. Returns the save to write. */
+  syncPlayTime(): SaveData | null {
+    const stored = this.stored();
+    if (!stored) return null;
+    for (const fn of this.unsaved) fn(stored);
+    this.data.days = stored.days;
+    this.data.extra = stored.extra;
+    this.data.settings.dailyLimit = stored.settings.dailyLimit;
+    return stored;
+  }
+
   /**
-   * Record play time without telling the screen. This happens on a timer, so it changes the stored save rather than
-   * writing out this tab's copy: another tab may have saved newer progress.
+   * Record play time without telling the screen. This happens on a timer, so it changes the stored save and never
+   * writes this tab's copy over it: another tab may have saved newer progress. When the device has no room, the time
+   * is kept here until a later write works.
    */
   notePlayTime(fn: (d: Pick<SaveData, 'days'>) => void): void {
-    try {
-      const key = saveKey(this.index.active);
-      const raw = this.storage?.getItem(key);
-      if (raw && isRecord(JSON.parse(raw))) {
-        const stored = this.load(raw);
-        fn(stored);
-        this.storage?.setItem(key, JSON.stringify(stored));
-        this.data.days = stored.days;
-        this.data.extra = stored.extra;
-        return;
-      }
-    } catch {
-      /* storage full/blocked: count in this tab at least */
+    this.unsaved.push(fn);
+    const stored = this.syncPlayTime();
+    if (!stored) {
+      // nothing readable to protect
+      fn(this.data);
+      return this.save();
     }
-    fn(this.data);
-    this.save();
+    try {
+      this.storage?.setItem(saveKey(this.index.active), JSON.stringify(stored));
+      this.unsaved = [];
+    } catch {
+      /* storage full/blocked */
+    }
   }
 
   save(): void {
     try {
       this.storage?.setItem(saveKey(this.index.active), JSON.stringify(this.data));
+      this.unsaved = [];
     } catch {
       /* storage full/blocked */
     }

@@ -155,6 +155,35 @@ describe('play time in the app', () => {
     vi.advanceTimersByTime(MIN);
     full.mockRestore();
     expect(app.store.data.days[dayKey()]).toBe(MIN);
+    // and catches up once there is room again
+    vi.advanceTimersByTime(15_000);
+    expect(stored().days[dayKey()]).toBe(MIN + 15_000);
+    vi.advanceTimersByTime(15_000);
+    expect(stored().days[dayKey()]).toBe(MIN + 30_000);
+  });
+
+  it('never writes its own older copy when only a smaller save fits', () => {
+    start();
+    new Store().update((d) => { d.xp = 500; });
+    const real = Storage.prototype.setItem;
+    let writes = 0;
+    // the first write of a tick fails; a second, whole-save write would get through
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (writes++ === 0) throw new Error('full');
+      real.call(this, k, v);
+    });
+    vi.advanceTimersByTime(15_000);
+    full.mockRestore();
+    expect(stored().xp).toBe(500);
+  });
+
+  it('wakes the cat when a grown-up allows more time in another tab', () => {
+    const app = start({ kid: true, dailyLimit: 15 }, 15 * MIN);
+    app.render();
+    expect(app.main.textContent).toContain('is asleep');
+    new Store().update((d) => allowMore(d));
+    vi.advanceTimersByTime(15_000);
+    expect(app.main.textContent).toBe('the map');
   });
 
   it('is not undone by turning the clock back', () => {
