@@ -36,7 +36,7 @@ export function playScreen(app: App, params: string[]): Screen {
   const stopIndex = STOPS.indexOf(unit);
   const stop = STOP_BY_ID.get(app.place) ?? unit;
   const review = params[3] === 'review';
-  const home = review ? 'dojo' : `stop/${stop.id}/${unit.id}`;
+  const home = review ? (unit.tier === app.store.data.level ? 'dojo' : `dojo/${unit.tier}`) : `stop/${stop.id}/${unit.id}`;
   const root = h('div', { class: 'screen play' });
   // Practice what has been introduced in lessons; fall back to everything if that's too little.
   const known = new Set(app.store.data.introduced);

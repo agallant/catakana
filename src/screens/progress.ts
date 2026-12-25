@@ -32,7 +32,7 @@ function advice(app: App, level: StudyLevel): HTMLElement {
   const a = adviceFor(level, d);
   const card = (title: string, text: string, button: string, go: () => void): HTMLElement =>
     h('section', { class: 'level-card advice' }, h('h3', null, title), h('p', null, text), h('button', { class: 'btn primary', onClick: go }, button));
-  const dojo = (): void => app.go('dojo');
+  const dojo = (): void => app.go(`dojo/${level}`);
   if (LEVELS.indexOf(level) < LEVELS.indexOf(d.level)) return card(`✓ You are past ${level}`, `You study at ${d.level} now. A little practice keeps ${level} fresh.`, 'Practise', dojo);
   switch (a.kind) {
     case 'up':
@@ -78,7 +78,7 @@ export function progressScreen(app: App, params: string[]): Screen {
         'div',
         { class: 'skill-row' },
         meter(SKILL_LABEL[skill], score === null ? 'not played yet' : `${score}% right`, [{ cls: 'meter-solid', pct: score ?? 0 }]),
-        h('button', { class: 'btn ghost small', 'aria-label': `Practise ${skill}`, onClick: () => { setPref('skill', skill); app.go('dojo'); } }, 'Practise'),
+        h('button', { class: 'btn ghost small', 'aria-label': `Practise ${skill}`, onClick: () => { setPref('skill', skill); app.go(`dojo/${level}`); } }, 'Practise'),
       );
     }),
     h('p', { class: 'small' }, `From your last rounds of ${level} games.`),

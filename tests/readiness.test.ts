@@ -4,6 +4,8 @@ import { LEVELS, STOPS } from '../src/data/journey';
 import { ALL_KANA } from '../src/data/kana';
 import { Store } from '../src/core/store';
 import { progressScreen } from '../src/screens/progress';
+import { dojoScreen } from '../src/screens/dojo';
+import { unitsOf } from '../src/core/curriculum';
 import type { SrsRecord } from '../src/core/srs';
 import type { App } from '../src/ui/app';
 
@@ -69,4 +71,29 @@ it('the screen moves you up when you are ready', () => {
   [...el.querySelectorAll('button')].find((b) => b.textContent === 'Move up to N5')!.click();
   expect(store.data.level).toBe('N5');
   expect(go).toHaveBeenCalledWith('map');
+});
+
+it('Practise works on the level you are looking at, all of it once you are past it', () => {
+  const store = new Store({ getItem: () => null, setItem: () => undefined });
+  store.update((d) => { d.level = 'N4'; });
+  const go = vi.fn();
+  const app = { store, go } as unknown as App;
+  const { el } = progressScreen(app, ['Kana']);
+  const buttons = [...el.querySelectorAll('button')].filter((b) => b.textContent === 'Practise');
+  expect(buttons.length).toBe(5);
+  for (const b of buttons) b.click();
+  expect(go.mock.calls).toEqual(Array(5).fill(['dojo/Kana']));
+
+  // got past kana with the placement test, so no kana lesson has a star
+  const dojo = dojoScreen(app, ['Kana']).el;
+  expect(dojo.textContent).toContain('Practising Kana for now');
+  go.mockClear();
+  dojo.querySelector<HTMLButtonElement>('.game-card')!.click();
+  expect(go.mock.calls[0]![0]).toContain(`play/${STOPS[unitsOf('Kana').at(-1)!]!.id}/`);
+
+  const own = dojoScreen(app).el;
+  expect(own.textContent).not.toContain('for now');
+  go.mockClear();
+  own.querySelector<HTMLButtonElement>('.game-card')!.click();
+  expect(go.mock.calls[0]![0]).toContain(`play/${STOPS[unitsOf('N4')[0]!]!.id}/`);
 });

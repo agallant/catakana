@@ -85,6 +85,11 @@ export function unitIndexFor(level: StudyLevel, save: Pick<SaveData, 'stops'>): 
   return units.find((i) => (save.stops[STOPS[i]!.id] ?? 0) < 1) ?? units[units.length - 1]!;
 }
 
+/** The lesson practice draws on: where you are in your level or a harder one, and all of a level you are past (however you got past it). */
+export function practiceUnit(level: StudyLevel, save: Pick<SaveData, 'stops' | 'level'>): number {
+  return LEVELS.indexOf(level) < LEVELS.indexOf(save.level) ? unitsOf(level).at(-1)! : unitIndexFor(level, save);
+}
+
 export function levelDone(level: StudyLevel, save: Pick<SaveData, 'stops'>): boolean {
   return unitsOf(level).every((i) => (save.stops[STOPS[i]!.id] ?? 0) >= 1);
 }
