@@ -183,7 +183,11 @@ async function typedMiss() {
       await page.evaluate((g) => { location.hash = `#/play/${g}/review`; }, game);
       const input = page.locator('.game-body input');
       await input.fill('zzz');
-      await input.press('Enter');
+      // held down for a moment: the browser repeats the key
+      await input.focus();
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
       const gotIt = page.getByRole('button', { name: /Got it/ });
       await gotIt.waitFor();
       await page.waitForTimeout(100);
