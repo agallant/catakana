@@ -546,7 +546,7 @@ function sanitize(p: Record<string, unknown>): SaveData {
   assign('trivia', isRecord);
   out.level = (LEVELS as string[]).includes(p.level as string) ? (p.level as StudyLevel) : levelFromProgress(out);
   for (const k of ['cats', 'introduced', 'unlockedHats', 'stamps', 'souvenirs', 'owned', 'photos', 'daytrips', 'achievements'] as const) assign(k, isStringArray);
-  if (isRecord(p.days)) out.days = Object.fromEntries(Object.entries(p.days).filter(([, v]) => num(v))) as SaveData['days'];
+  if (isRecord(p.days)) out.days = Object.fromEntries(Object.entries(p.days).filter(([, v]) => num(v) && v >= 0)) as SaveData['days'];
   if (isRecord(p.extra) && str(p.extra.day) && num(p.extra.minutes)) out.extra = p.extra as SaveData['extra'];
   if (isRecord(p.backup) && num(p.backup.at) && num(p.backup.later)) out.backup = p.backup as SaveData['backup'];
   if (isRecord(p.skills)) out.skills = Object.fromEntries(Object.entries(p.skills).filter(([, r]) => isRecord(r) && num(r.correct) && num(r.total) && r.correct >= 0 && r.correct <= r.total)) as SaveData['skills'];

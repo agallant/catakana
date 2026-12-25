@@ -25,6 +25,12 @@ describe('play time', () => {
   });
 });
 
+it('drops play time that cannot be right from a damaged save', () => {
+  const d = { ...defaultSave(), days: { a: MIN, b: -99 * MIN, c: 'x' } };
+  const store = new Store({ getItem: (k) => (k === 'catakana.save.v1' ? JSON.stringify(d) : null), setItem: () => undefined });
+  expect(store.data.days).toEqual({ a: MIN });
+});
+
 describe('the daily limit', () => {
   const save = (played: number, limit = 30, kid = true) => {
     const d = defaultSave();
