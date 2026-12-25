@@ -226,6 +226,17 @@ describe('play time in the app', () => {
     expect([stored().fish, stored().owned]).toEqual([10, ['x']]);
   });
 
+  it('never charges later for something it refused to sell', () => {
+    const app = start();
+    app.store.update((d) => { d.fish = 5; });
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    expect(app.store.buy('owned', 'x', 20)).toBe(false);
+    full.mockRestore();
+    new Store().addRewards(30, 0);
+    app.store.sync();
+    expect([stored().fish, stored().owned]).toEqual([35, []]);
+  });
+
   it('keeps a restored backup or an erased save that the device had no room for', () => {
     const app = start();
     const other = new Store();

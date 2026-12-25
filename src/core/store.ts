@@ -415,14 +415,16 @@ export class Store {
 
   /** Pay for something and own it. Returns false, changing nothing, if it is already owned or there are too few fish. */
   buy(list: 'unlockedHats' | 'owned' | 'souvenirs', id: string, cost: number): boolean {
-    let bought = false;
+    const can = (d: SaveData): boolean => d.fish >= cost && !d[list].includes(id);
+    // refused means nothing is left to try again later
+    this.sync();
+    if (!can(this.data)) return false;
     this.update((d) => {
-      bought = d.fish >= cost && !d[list].includes(id);
-      if (!bought) return;
+      if (!can(d)) return;
       d.fish -= cost;
       d[list].push(id);
     });
-    return bought;
+    return true;
   }
 
   introduce(ids: string[]): void {
