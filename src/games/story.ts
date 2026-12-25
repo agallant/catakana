@@ -1,4 +1,4 @@
-import { h, ruby, sleep } from '../ui/dom';
+import { h, ruby } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, shell } from './common';
@@ -74,7 +74,7 @@ export const storyGame: GameDef = {
           if (!ok) buttons[order.findIndex((x) => x.k === q.answer)]!.classList.add('right');
           chime(ok);
           sh.say(ok ? 'Good reading!' : 'Check the story again!', ok ? 'happy' : 'think');
-          await sleep(ok ? 700 : 1500);
+          await sh.settle(ok, 700, `The answer is “${q.options[q.answer]}”. Look for it in the story.`);
           ask(i + 1);
         });
         return b;

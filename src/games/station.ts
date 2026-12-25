@@ -1,4 +1,4 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { recordAnswer, shell, startingLives } from './common';
@@ -82,7 +82,7 @@ export const stationGame: GameDef = {
             lives--;
             sh.setLives(lives);
           }
-          await sleep(ok ? 800 : 1600);
+          await sh.settle(ok, 800, `${st.reading} is ${st.en}.${ok ? '' : ` You picked ${c.reading}, ${c.en}.`}`);
           idx++;
           void next();
         });

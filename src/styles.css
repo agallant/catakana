@@ -155,7 +155,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .lives { min-width: 56px; text-align: right; }
 .progress { height: 12px; border-radius: 99px; background: var(--line); overflow: hidden; } .progress-fill { height: 100%; width: 0; background: var(--teal); border-radius: 99px; transition: width 0.3s; }
 .game-body { flex: 1; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: flex-start; padding-top: 6px; }
-.chat { display: flex; align-items: center; gap: 8px; } .bubble { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 6px 12px; min-height: 36px; flex: 1; font-weight: 700; }
+.chat { display: flex; align-items: center; gap: 8px; } .bubble { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 6px 12px; min-height: 36px; flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
 .flash-ok { animation: okflash 0.5s; } .flash-bad { animation: badflash 0.5s; }
 @keyframes okflash { 30% { background: #e2f8e9; } } @keyframes badflash { 30% { background: #ffe5e5; } 50% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
 .prompt-row { display: flex; align-items: center; gap: 10px; }
@@ -373,3 +373,5 @@ html.kid, html.big-text, html.kid body, html.big-text body { font-size: 19px; }
 .meter-solid { background: var(--meter); } .meter-learning { background: color-mix(in srgb, var(--meter) 50%, var(--card)); }
 .meter-key .key { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -1px; }
 .skill-row { display: flex; align-items: center; gap: 12px; }
+.chat { flex-wrap: wrap; } .chat .btn { flex: 1 0 100%; min-height: 48px; }
+.placement-focus { text-align: left; } .placement-focus ul { margin: 0 0 8px; padding-left: 1.2em; } .placement-focus li { margin: 4px 0; } .placement-focus summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }

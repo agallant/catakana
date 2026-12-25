@@ -1,7 +1,8 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { sfx, speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, shell } from './common';
+import { orderWhy } from '../core/explain';
 import { pickItems, shuffle } from '../core/srs';
 import { decoyChunk, sentencesThrough } from '../core/sentences';
 import { firstStopOfTier } from '../core/curriculum';
@@ -82,7 +83,7 @@ export const trainGame: GameDef = {
         track.classList.add(ok ? 'right' : 'wrong', 'go');
         if (!ok) answer.textContent = `✔ ${sen.chunks.join(' ')}`;
         await speak(full);
-        await sleep(ok ? 400 : 1600);
+        await sh.settle(ok, 400, orderWhy(sen.chunks, placed.map((p) => p.t)));
         idx++;
         next();
       };

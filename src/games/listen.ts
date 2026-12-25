@@ -2,6 +2,7 @@ import { fill, h, sleep } from '../ui/dom';
 import { speak, hasJapaneseVoice, speechSupported } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { distractors, recordAnswer, sessionItems, shell, startingLives } from './common';
+import { itemWhy } from '../core/explain';
 import { shuffle } from '../core/srs';
 
 /** Listening: hear a sound (text-to-speech), pick what was said. */
@@ -52,7 +53,7 @@ export const listenGame: GameDef = {
             lives--;
             sh.setLives(lives);
           }
-          void sleep(ok ? 700 : 1500).then(() => {
+          void sh.settle(ok, 700, itemWhy(item, c)).then(() => {
             idx++;
             void next();
           });

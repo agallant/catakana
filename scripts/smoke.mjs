@@ -158,6 +158,10 @@ async function firstVisit() {
     const done = page.locator('.results');
     for (let i = 0; i < 12 && !(await done.isVisible()); i++) {
       await page.locator('.belt:not(:has(.right)) .plate').first().or(done).first().click({ force: true });
+      // a miss waits for a tap
+      const gotIt = button(/Got it/);
+      await page.locator('.belt:not(:has(.right)) .plate').first().or(done).or(gotIt).first().waitFor();
+      if (await gotIt.isVisible()) await gotIt.click();
       await page.locator('.belt:not(:has(.right)) .plate').first().or(done).first().waitFor();
     }
     await done.waitFor();
@@ -166,6 +170,29 @@ async function firstVisit() {
     if (saved.stats?.rounds !== 1) report('first visit', 'the finished round was not saved');
   } catch (e) {
     report(`first visit, ${step}`, String(e.message).split('\n')[0]);
+  }
+  await page.context().close();
+}
+
+/** Games you type in: Enter on a wrong answer shows why and stays there until the next press. */
+async function typedMiss() {
+  const page = await open(() => 'typed miss', {}, save({}));
+  await page.goto(base);
+  for (const game of ['tokyo/typing/1', `${last}/kitchen/3`, `${last}/counting/3`, `${last}/timetable/3`]) {
+    try {
+      await page.evaluate((g) => { location.hash = `#/play/${g}/review`; }, game);
+      const input = page.locator('.game-body input');
+      await input.fill('zzz');
+      await input.press('Enter');
+      const gotIt = page.getByRole('button', { name: /Got it/ });
+      await gotIt.waitFor();
+      await page.waitForTimeout(100);
+      if (!(await gotIt.isVisible())) throw new Error('the explanation was skipped');
+      await gotIt.press('Enter');
+      await gotIt.waitFor({ state: 'detached' });
+    } catch (e) {
+      report(`typed miss, ${game}`, String(e.message).split('\n')[0]);
+    }
   }
   await page.context().close();
 }
@@ -187,7 +214,7 @@ async function offline() {
 
 const began = Date.now();
 try {
-  await Promise.all([tour(), firstVisit(), offline()]);
+  await Promise.all([tour(), firstVisit(), typedMiss(), offline()]);
 } finally {
   await browser.close();
   await server.close();

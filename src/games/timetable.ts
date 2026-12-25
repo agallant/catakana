@@ -1,8 +1,9 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
-import { recordAnswer, shell, startingLives } from './common';
+import { onEnter, recordAnswer, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
+import { dateWhy, durationWhy, timeWhy } from '../core/explain';
 import { STOPS } from '../data/journey';
 import { romajiToHiragana } from '../data/kana';
 import {
@@ -41,6 +42,8 @@ interface Puzzle {
   hint: string;
   answers: string[];
   wrongs: string[];
+  /** how the parts are read */
+  why: string;
 }
 
 /** A departure board: on the hour or half past at level 1, any minute later. */
@@ -50,7 +53,7 @@ function timePuzzle(level: number): Puzzle {
   const m = sample(minutes);
   const shown = `${hr}:${String(m).padStart(2, '0')}`;
   const card = h('div', { class: 'depart-board', 'aria-label': `departs at ${shown}` }, h('span', { class: 'depart-train jp' }, sample(TRAINS)), h('span', { class: 'depart-time' }, shown));
-  return { id: `time:${hr}:${m}`, card, hint: 'What time does it leave?', answers: timeReadings(hr, m), wrongs: timeDistractors(hr, m) };
+  return { id: `time:${hr}:${m}`, card, hint: 'What time does it leave?', answers: timeReadings(hr, m), wrongs: timeDistractors(hr, m), why: timeWhy(hr, m) };
 }
 
 /** A calendar page: days 1–10 at level 1, the irregular dates (14, 20, 24…) later. */
@@ -63,7 +66,7 @@ function datePuzzle(level: number): Puzzle {
   // half the traps are in the month, half in the day
   const wrongs = shuffle([...monthDistractors(mo).slice(0, 2).map((x) => x + days[0]), ...dayDistractors(day).slice(0, 3).map((x) => month + x)]);
   const card = h('div', { class: 'calendar-card', 'aria-label': `${MONTHS_EN[mo - 1]} ${day}` }, h('div', { class: 'cal-month jp' }, `${mo}月`), h('div', { class: 'cal-day jp' }, `${day}日`));
-  return { id: `date:${mo}:${day}`, card, hint: level === 1 ? `${MONTHS_EN[mo - 1]} ${day} — how do you say it?` : 'How do you say this date?', answers: days.map((x) => month + x), wrongs };
+  return { id: `date:${mo}:${day}`, card, hint: level === 1 ? `${MONTHS_EN[mo - 1]} ${day} — how do you say it?` : 'How do you say this date?', answers: days.map((x) => month + x), wrongs, why: dateWhy(mo, day) };
 }
 
 /** “1 hour”, “3 weeks”: the duration in English, singular for one. */
@@ -79,7 +82,7 @@ function durationPuzzle(level: number): Puzzle {
   const n = sample([1, 3, 4, 6, 8, 10, 1 + Math.floor(Math.random() * DURATION_MAX[unit]), ...(unit === 'hour' ? [7, 9] : [])]);
   const shown = `${n}${DURATION_KANJI[unit]}`;
   const card = h('div', { class: 'calendar-card', 'aria-label': durationEnglish(unit, n) }, h('div', { class: 'cal-month' }, DURATION_EMOJI[unit]!), h('div', { class: 'cal-day jp' }, shown));
-  return { id: `dur:${unit}:${n}`, card, hint: level === 1 ? `${durationEnglish(unit, n)} — how long is the trip?` : 'How long? Say the duration.', answers: durationReadings(unit, n), wrongs: durationDistractors(unit, n) };
+  return { id: `dur:${unit}:${n}`, card, hint: level === 1 ? `${durationEnglish(unit, n)} — how long is the trip?` : 'How long? Say the duration.', answers: durationReadings(unit, n), wrongs: durationDistractors(unit, n), why: durationWhy(unit, n) };
 }
 
 export type PuzzleKind = 'time' | 'date' | 'duration';
@@ -133,7 +136,7 @@ export const timetableGame: GameDef = {
         }
         reveal.textContent = p.answers.join(' / ');
         void speak(main);
-        await sleep(ok ? 1000 : 2200);
+        await sh.settle(ok, 1000, p.why);
         idx++;
         next();
       };
@@ -147,7 +150,7 @@ export const timetableGame: GameDef = {
           if (locked) return;
           void done(p.answers.includes(clean(input.value)));
         };
-        input.addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && submit());
+        onEnter(input, submit);
         sh.body.replaceChildren(prompt, preview, input, h('button', { class: 'btn primary', onClick: submit }, 'Say it ⏎'), reveal);
         input.focus();
       } else {

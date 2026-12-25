@@ -85,7 +85,7 @@ export const cafeGame: GameDef = {
           sh.say(ok ? 'You understood!' : 'Listen again next time!', ok ? 'happy' : 'sad');
           // reveal the transcript after answering
           chat.replaceChildren(...conv.lines.map((l) => h('div', { class: `convo-line ${l.who}` }, h('div', { class: 'convo-bubble' }, h('div', { class: 'jp' }, l.jp), h('small', null, l.en)))));
-          await sleep(ok ? 1400 : 2600);
+          await sh.settle(ok, 1400, `The answer is “${conv.options[conv.answer]}”. Read the conversation above to find it.`);
           idx++;
           void next();
         });

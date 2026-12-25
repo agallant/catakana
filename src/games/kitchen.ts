@@ -1,9 +1,10 @@
-import { h, ruby, sleep } from '../ui/dom';
+import { h, ruby } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
-import { recordAnswer, sessionItems, shell, startingLives } from './common';
+import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
 import { conjugate, FORM_LABEL, FORM_UNLOCK, formMakesSense, isVerbEntry, wrongForms, type Form } from '../core/conjugate';
+import { adjectiveWhy, verbWhy } from '../core/explain';
 import { STOPS } from '../data/journey';
 import { romajiToHiragana } from '../data/kana';
 import { ADJECTIVES, ADJ_FORM_LABEL, ADJ_FORM_UNLOCK, conjugateAdj, wrongAdjForms, type AdjForm } from '../core/adjectives';
@@ -31,13 +32,15 @@ interface Dish {
   label: string;
   answer: string;
   wrongs: string[];
+  /** the rule behind the answer */
+  why: string;
 }
 
 function verbDish(verb: Item, forms: Form[]): Dish {
   // prefer the newest forms a bit more often
   const usable = forms.filter((f) => formMakesSense(verb.reading, f));
   const form = usable.length ? (Math.random() < 0.5 ? usable[usable.length - 1]! : sample(usable)) : 'masu';
-  return { id: `conj:${verb.reading}:${form}`, word: verb, shown: verb.text, label: FORM_LABEL[form], answer: conjugate(verb.reading, form), wrongs: wrongForms(verb.reading, form) };
+  return { id: `conj:${verb.reading}:${form}`, word: verb, shown: verb.text, label: FORM_LABEL[form], answer: conjugate(verb.reading, form), wrongs: wrongForms(verb.reading, form), why: verbWhy(verb.reading, form) };
 }
 
 function adjDish(forms: AdjForm[]): Dish {
@@ -45,7 +48,7 @@ function adjDish(forms: AdjForm[]): Dish {
   const form = sample(forms);
   const word: Item = { id: `adj:${adj.reading}`, kind: 'word', text: adj.reading, reading: adj.reading, romaji: '', en: adj.en, emoji: adj.emoji };
   const kind = adj.kind === 'i' ? 'い-adj' : 'な-adj';
-  return { id: `adj:${adj.reading}:${form}`, word, shown: adj.jp, label: `${kind}: ${ADJ_FORM_LABEL[form]}`, answer: conjugateAdj(adj, form), wrongs: wrongAdjForms(adj, form) };
+  return { id: `adj:${adj.reading}:${form}`, word, shown: adj.jp, label: `${kind}: ${ADJ_FORM_LABEL[form]}`, answer: conjugateAdj(adj, form), wrongs: wrongAdjForms(adj, form), why: adjectiveWhy(adj, form) };
 }
 
 const isVerb = (i: Item): boolean => i.kind === 'word' && isVerbEntry(i.reading, i.en ?? '');
@@ -98,7 +101,7 @@ export const kitchenGame: GameDef = {
         }
         reveal.textContent = `${dish.word.reading} → ${answer}`;
         void speak(answer);
-        await sleep(ok ? 900 : 1800);
+        await sh.settle(ok, 900, dish.why);
         idx++;
         next();
       };
@@ -120,7 +123,7 @@ export const kitchenGame: GameDef = {
           const typed = romajiToHiragana(input.value.trim().toLowerCase());
           void done(typed === answer || input.value.trim() === answer);
         };
-        input.addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && submit());
+        onEnter(input, submit);
         sh.body.replaceChildren(prompt, preview, input, h('button', { class: 'btn primary', onClick: submit }, 'Serve ⏎'), reveal);
         input.focus();
       } else {

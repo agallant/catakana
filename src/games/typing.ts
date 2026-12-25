@@ -1,7 +1,8 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
-import { recordAnswer, sessionItems, shell, startingLives } from './common';
+import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
+import { spellingWhy } from '../core/explain';
 import { romajiToHiragana, toKatakana } from '../data/kana';
 
 /** Type the romaji for the kana you see (and the kana for the picture) — keyboard fluency. */
@@ -62,13 +63,11 @@ export const typingGame: GameDef = {
         input.disabled = true;
         input.classList.add(ok ? 'right' : 'wrong');
         void speak(item.reading);
-        await sleep(ok ? 800 : 1700);
+        await sh.settle(ok, 800, spellingWhy(item, input.value.trim()));
         idx++;
         void next();
       };
-      input.addEventListener('keydown', (e) => {
-        if ((e as KeyboardEvent).key === 'Enter') void submit();
-      });
+      onEnter(input, () => void submit());
       sh.body.replaceChildren(
         dictation
           ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void speak(item.reading) }, '🔊 Listen'), h('div', { class: 'prompt-romaji' }, 'Type what you hear'))

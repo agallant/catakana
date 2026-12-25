@@ -1,7 +1,8 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { sfx, speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { distractors, displayPrompt, meaning, recordAnswer, sessionItems, shell, startingLives } from './common';
+import { itemWhy } from '../core/explain';
 import { shuffle } from '../core/srs';
 
 /** Kaiten-sushi quiz: pick the right plate off the belt. */
@@ -65,7 +66,7 @@ export const sushiGame: GameDef = {
             sh.setLives(lives);
           }
           void speak(item.reading);
-          void sleep(ok ? 650 : 1500).then(() => {
+          void sh.settle(ok, 650, itemWhy(item, c)).then(() => {
             idx++;
             void next();
           });
@@ -87,7 +88,7 @@ export const sushiGame: GameDef = {
           recordAnswer(ctx, item, false, sh);
           lives--;
           sh.setLives(lives);
-          void sleep(1200).then(() => {
+          void sh.settle(false, 0, `Time is up. ${itemWhy(item)}`).then(() => {
             idx++;
             void next();
           });

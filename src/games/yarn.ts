@@ -1,7 +1,8 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { sfx, speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { recordAnswer, sessionItems, shell } from './common';
+import { spellingWhy } from '../core/explain';
 import { shuffle } from '../core/srs';
 import { splitKana, ALL_KANA } from '../data/kana';
 
@@ -75,7 +76,7 @@ export const yarnGame: GameDef = {
           slots.replaceChildren(...target.map((t) => h('div', { class: 'slot jp filled right' }, t)));
         }
         void speak(item.reading);
-        await sleep(ok ? 900 : 1700);
+        await sh.settle(ok, 900, spellingWhy(item, answer.map((a) => a.t).join('')));
         idx++;
         void next();
       };

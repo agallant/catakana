@@ -1,9 +1,10 @@
-import { h, ruby, sleep } from '../ui/dom';
+import { h, ruby } from '../ui/dom';
 import { sfx, speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { recordAnswer, shell } from './common';
 import { pickItems, shuffle } from '../core/srs';
 import { ALL_WORDS, type Word } from '../data/vocab';
+import { KANJI_BY_CHAR } from '../data/kanji';
 import { kanjiThrough } from '../core/items';
 
 const isKanji = (c: string): boolean => /[一-鿿]/.test(c);
@@ -77,7 +78,7 @@ export const bentoGame: GameDef = {
         box.classList.add(ok ? 'right' : 'wrong');
         reveal.replaceChildren(ruby(`{${w.kanji}|${w.reading}}`, 'always'));
         void speak(w.reading);
-        await sleep(ok ? 1000 : 1900);
+        await sh.settle(ok, 1000, `${w.kanji} (${w.reading}) = ${target.map((c) => `${c} “${KANJI_BY_CHAR.get(c)?.meaning ?? ''}”`).join(' + ')}.`);
         idx++;
         next();
       };

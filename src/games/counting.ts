@@ -1,9 +1,10 @@
-import { h, sleep } from '../ui/dom';
+import { h } from '../ui/dom';
 import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
-import { recordAnswer, shell, startingLives } from './common';
+import { onEnter, recordAnswer, shell, startingLives } from './common';
 import { pickItems, sample, shuffle } from '../core/srs';
 import { COUNTERS, counterDistractors, written, type Counter } from '../data/counters';
+import { counterWhy } from '../core/explain';
 import { STOPS } from '../data/journey';
 import { romajiToHiragana } from '../data/kana';
 
@@ -74,7 +75,7 @@ export const countingGame: GameDef = {
         }
         reveal.textContent = `${written(counter, n)} = ${accepted.join(' / ')}`;
         void speak(main);
-        await sleep(ok ? 1000 : 2200);
+        await sh.settle(ok, 1000, counterWhy(counter, n));
         idx++;
         next();
       };
@@ -95,7 +96,7 @@ export const countingGame: GameDef = {
           const typed = romajiToHiragana(input.value.trim().toLowerCase());
           void done(accepted.includes(typed) || accepted.includes(input.value.trim()));
         };
-        input.addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && submit());
+        onEnter(input, submit);
         sh.body.replaceChildren(prompt, preview, input, h('button', { class: 'btn primary', onClick: submit }, 'Count ⏎'), reveal);
         input.focus();
       } else {
