@@ -29,11 +29,10 @@ export function shopScreen(app: App): Screen {
     if (!app.store.buy('owned', it.id, it.cost)) return app.render();
     sfx.coin();
     track(app.store, { type: 'buy', kind: it.kind });
-    if (it.kind === 'food') {
-      sfx.purr();
-      void speak('いただきます！ おいしい！');
-    }
+    if (it.kind === 'food') sfx.purr();
     app.render();
+    // after drawing: leaving or redrawing a screen stops any speech
+    if (it.kind === 'food') void speak('いただきます！ おいしい！');
     const r = document.querySelector('.shop-reaction');
     r?.replaceChildren(
       h(

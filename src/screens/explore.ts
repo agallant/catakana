@@ -51,10 +51,11 @@ export function exploreScreen(app: App, params: string[]): Screen {
               }
             });
             sfx.coin();
-            void speak(t.phrase[0]);
             // a new prefecture can unlock Prefecture Hopper / Nationwide Cat
             checkAchievements(app.store);
             app.render();
+            // after drawing: redrawing a screen stops any speech
+            void speak(t.phrase[0]);
           },
         },
         done ? 'Visited ✓' : `Go! (+🐟${DAY_TRIP_FISH})`,

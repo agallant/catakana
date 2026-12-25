@@ -10,6 +10,10 @@ import { ONOMATOPOEIA, ONO_BLANK } from '../../src/data/onomatopoeia';
 import { keigoRounds } from '../../src/data/keigo';
 import { COUNTERS } from '../../src/data/counters';
 import { DURATION_MAX, DURATION_UNITS, dayReadings, durationReadings, hourReadings, minuteReadings, monthReading } from '../../src/data/time';
+import { CULTURE } from '../../src/data/culture';
+import { DAY_TRIPS } from '../../src/data/daytrips';
+import { SHOP } from '../../src/data/shop';
+import { SEASONAL_TREATS } from '../../src/data/seasons';
 import { STOPS, STOP_BY_ID, type StudyLevel } from '../../src/data/journey';
 import { ADJECTIVES, ADJ_FORM_LABEL, conjugateAdj, type AdjForm } from '../../src/core/adjectives';
 import { FORM_LABEL, conjugate, formMakesSense, isVerbEntry, type Form } from '../../src/core/conjugate';
@@ -87,5 +91,13 @@ export function voiceTexts(): VoiceText[] {
   for (const u of DURATION_UNITS) for (let n = 1; n <= DURATION_MAX[u]; n++) add('N4', durationReadings(u, n)[0]!);
   for (const w of ALL_WORDS.filter((x) => isVerbEntry(x.reading, x.en))) for (const f of Object.keys(FORM_LABEL) as Form[]) if (formMakesSense(w.reading, f)) add(early.has(w.id) ? 'N5' : w.tier, conjugate(w.reading, f));
   for (const a of ADJECTIVES) for (const f of Object.keys(ADJ_FORM_LABEL) as AdjForm[]) add('N5', conjugateAdj(a, f));
+  // sights, day trips and the market
+  for (const [stop, c] of Object.entries(CULTURE)) for (const s of c.spots) addText(at(stop), readingOf(s.jp), written(s.jp));
+  for (const t of DAY_TRIPS) {
+    addText(at(t.from), readingOf(t.jp), written(t.jp));
+    addText(at(t.from), t.phrase[0]);
+  }
+  for (const it of [...SHOP, ...SEASONAL_TREATS]) addText(it.from ? at(it.from) : 'N5', readingOf(it.jp), written(it.jp));
+  addText('N5', 'いただきます！ おいしい！');
   return [...out.values()];
 }

@@ -17,15 +17,29 @@ function grownUp(app: App): boolean {
 }
 
 /** Which Japanese voice speaks, with a test and a way to have the built-in one ready for a trip. */
-function voiceSection(app: App): HTMLElement {
+function voiceSection(app: App): { el: HTMLElement; dispose: () => void } {
+  const el = h('div', { class: 'setting col' });
+  const status = h('small', { role: 'status' });
+  let shown: boolean | null = null;
+  // some browsers list their voices only after a moment
+  const draw = (): void => {
+    if (shown === hasDeviceVoice()) return;
+    shown = hasDeviceVoice();
+    el.replaceChildren(...voiceControls(app, shown, status));
+  };
+  draw();
+  const voices = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
+  voices?.addEventListener?.('voiceschanged', draw);
+  return { el, dispose: () => voices?.removeEventListener?.('voiceschanged', draw) };
+}
+
+function voiceControls(app: App, found: boolean, status: HTMLElement): HTMLElement[] {
   const builtin = app.store.data.settings.builtinVoice;
-  const found = hasDeviceVoice();
   const choose = (on: boolean) => () => {
     app.store.update((s) => { s.settings.builtinVoice = on; });
     app.render();
   };
   const chip = (label: string, on: boolean, value: boolean): HTMLElement => h('button', { class: `chip ${on ? 'on' : ''}`, 'aria-pressed': String(on), onClick: choose(value) }, label);
-  const status = h('small', { role: 'status' });
   const test = async (): Promise<void> => {
     sfx.meow();
     status.textContent = '';
@@ -41,9 +55,7 @@ function voiceSection(app: App): HTMLElement {
     }
     status.textContent = 'All the voice files are on this device ✔';
   };
-  return h(
-    'div',
-    { class: 'setting col' },
+  return [
     h('span', null, 'Japanese voice'),
     found
       ? h('div', { class: 'chips' }, chip('This device’s voice', !builtin, false), chip('Built-in voice', builtin, true))
@@ -55,10 +67,11 @@ function voiceSection(app: App): HTMLElement {
       builtin || !found ? h('button', { class: 'btn ghost', onClick: () => void download() }, `Download all for offline (${size})`) : null,
     ),
     status,
-  );
+  ];
 }
 
 export function settingsScreen(app: App): Screen {
+  const voice = voiceSection(app);
   const d = app.store.data;
   const toggle = (label: string, key: 'sound' | 'music' | 'speech' | 'romaji' | 'reduceMotion' | 'bigText') =>
     h('label', { class: 'setting' }, h('span', null, label), h('input', { type: 'checkbox', checked: d.settings[key], onChange: (e: Event) => app.store.update((s) => { s.settings[key] = (e.target as HTMLInputElement).checked; }) }));
@@ -95,7 +108,7 @@ export function settingsScreen(app: App): Screen {
     ),
     h('label', { class: 'setting' }, h('span', null, 'Voice speed'), h('input', { type: 'range', min: '0.5', max: '1.2', step: '0.05', value: d.settings.speechRate, onChange: (e: Event) => app.store.update((s) => { s.settings.speechRate = Number((e.target as HTMLInputElement).value); }) })),
     h('div', { class: 'setting col' }, h('span', null, 'Furigana (reading aids over kanji)'), h('div', { class: 'chips' }, furi)),
-    voiceSection(app),
+    voice.el,
     h(
       'div',
       { class: 'setting col' },
@@ -125,7 +138,7 @@ export function settingsScreen(app: App): Screen {
     h('p', { class: 'hint' }, `Build ${BUILD_LABEL} · ${BUILD_SHA}`),
     h('p', { class: 'hint' }, 'Stroke order data from KanjiVG © Ulrich Apel (CC BY-SA 3.0).'),
   );
-  return { el };
+  return { el, dispose: voice.dispose };
 }
 
 /** Each child (or grown-up) gets their own cat and progress on a shared device. */

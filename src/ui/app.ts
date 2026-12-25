@@ -2,7 +2,7 @@ import { allowRecognition } from '../core/speech';
 import { breakDue } from '../core/kid';
 import { IDLE_MS, addPlayTime, timeLeft } from '../core/playtime';
 import { Store, level } from '../core/store';
-import { configureAudio, sfx } from '../core/audio';
+import { cancelSpeech, configureAudio, sfx } from '../core/audio';
 import { music, themeFor } from '../core/music';
 import { h } from './dom';
 import { catSvg } from './cat';
@@ -159,7 +159,7 @@ export class App {
     this.resting = name === 'rest';
     const f = this.routes.get(name) ?? this.routes.get('map')!;
     this.current?.dispose?.();
-    window.speechSynthesis?.cancel?.();
+    cancelSpeech();
     this.current = f(this, params);
     this.main.replaceChildren(this.current.el);
     music.play(themeFor(name, params));

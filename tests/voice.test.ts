@@ -83,16 +83,18 @@ describe('speaking', () => {
     onerror = (_: { error: string }) => undefined;
     constructor(public text: string) {}
   }
+  let voicesChanged: () => void = () => undefined;
   const setUp = async (lang: string | null, act: (u: Utterance) => void = (u) => u.onend(), builtinVoice = false) => {
     const said: string[] = [];
     const voices = lang ? [{ lang, localService: true }] : [];
-    vi.stubGlobal('speechSynthesis', { getVoices: () => voices, cancel: () => undefined, addEventListener: (_: string, f: () => void) => f(), speak: (u: Utterance) => { said.push(u.text); act(u); } });
+    vi.stubGlobal('speechSynthesis', { getVoices: () => voices, cancel: () => undefined, addEventListener: (_: string, f: () => void) => { voicesChanged = f; f(); }, speak: (u: Utterance) => { said.push(u.text); act(u); } });
     vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
     const builtin = vi.fn((_text: string, _rate: number, start: () => void) => { start(); return Promise.resolve(true); });
-    vi.doMock('../src/core/builtin-voice', () => ({ sayBuiltin: builtin, stopVoice: () => undefined, unlockVoice: () => undefined }));
+    const stop = vi.fn();
+    vi.doMock('../src/core/builtin-voice', () => ({ sayBuiltin: builtin, stopVoice: stop, unlockVoice: () => undefined }));
     const audio = await import('../src/core/audio');
     audio.configureAudio({ sound: false, speech: true, rate: 0.85, builtinVoice });
-    return { audio, said, builtin };
+    return { audio, said, builtin, stop };
   };
 
   it('uses the device’s Japanese voice when there is one', async () => {
@@ -128,6 +130,47 @@ describe('speaking', () => {
     works = true;
     expect(await audio.speak('ねこ')).toBe(true);
     expect(said).toEqual(['ねこ', 'ねこ']);
+  });
+  it('says it with the built-in voice when the device’s one fails just this once, and tries the device’s again', async () => {
+    const { audio, said, builtin } = await setUp('ja-JP', (u) => u.onerror({ error: 'network' }));
+    expect(await audio.speak('ねこ')).toBe(true);
+    expect(builtin).toHaveBeenCalledOnce();
+    await audio.speak('いぬ');
+    expect(said).toEqual(['ねこ', 'いぬ']);
+  });
+  it('reports it when the browser allows no sound', async () => {
+    const { audio, builtin } = await setUp('ja-JP', (u) => u.onerror({ error: 'not-allowed' }));
+    expect(await audio.speak('ねこ')).toBe(false);
+    expect(builtin).not.toHaveBeenCalled();
+    expect(audio.hasDeviceVoice()).toBe(true);
+  });
+  it('tries the device’s voice again when its voices change', async () => {
+    const { audio } = await setUp('ja-JP', (u) => u.onerror({ error: 'voice-unavailable' }));
+    await audio.speak('ねこ');
+    expect(audio.hasDeviceVoice()).toBe(false);
+    voicesChanged();
+    expect(audio.hasDeviceVoice()).toBe(true);
+  });
+  it('stops, and drops what is still loading, when speech is turned off or the screen changes', async () => {
+    const { audio, stop } = await setUp(null);
+    const settings = { sound: false, speech: true, rate: 0.85, builtinVoice: false };
+    stop.mockClear();
+    audio.configureAudio({ ...settings, rate: 1 });
+    expect(stop).not.toHaveBeenCalled();
+    audio.configureAudio({ ...settings, speech: false });
+    expect(stop).toHaveBeenCalledOnce();
+    audio.cancelSpeech();
+    expect(stop).toHaveBeenCalledTimes(2);
+  });
+  it('doesn’t call an interrupted attempt a failure', async () => {
+    const { audio, builtin } = await setUp(null);
+    let fail: (ok: boolean) => void = () => undefined;
+    builtin.mockImplementationOnce(() => new Promise((resolve) => { fail = resolve; }));
+    const first = audio.speak('ねこ');
+    await vi.waitFor(() => expect(builtin).toHaveBeenCalledOnce());
+    expect(await audio.speak('いぬ')).toBe(true);
+    fail(false);
+    expect(await first).toBe(true);
   });
   it('says nothing when speech is off', async () => {
     const { audio, builtin } = await setUp(null);

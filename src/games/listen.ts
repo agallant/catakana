@@ -27,6 +27,7 @@ export const listenGame: GameDef = {
 
     const warn = h('p', { class: 'note', role: 'status', hidden: true }, '⚠️ This device has no Japanese voice, and the built-in one could not be loaded. Go online once to download it.');
 
+    let plays = 0;
     const next = async (): Promise<void> => {
       if (idx >= items.length || lives <= 0) {
         sh.destroy();
@@ -36,7 +37,13 @@ export const listenGame: GameDef = {
       const item = items[idx]!;
       const choices = shuffle([item, ...distractors(ctx, item, options - 1)]);
       let locked = false;
-      const play = (slow = false): void => void speak(item.reading, { rate: slow ? 0.55 : 0.85 }).then((spoke) => { warn.hidden = spoke || !ctx.store.data.settings.speech; });
+      const play = (slow = false): void => {
+        const mine = ++plays;
+        void speak(item.reading, { rate: slow ? 0.55 : 0.85 }).then((spoke) => {
+          // an earlier attempt says nothing about the one playing now
+          if (mine === plays) warn.hidden = spoke || !ctx.store.data.settings.speech;
+        });
+      };
       const buttons = choices.map((c: Item) => {
         const b = h('button', { class: 'choice jp' }, c.text);
         b.addEventListener('click', () => {

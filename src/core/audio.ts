@@ -9,6 +9,7 @@ let preferBuiltin = false;
 
 export function configureAudio(opts: { sound: boolean; speech: boolean; rate: number; builtinVoice: boolean }): void {
   enabled = opts.sound;
+  if (speechOn && !opts.speech) cancelSpeech();
   speechOn = opts.speech;
   rate = opts.rate;
   preferBuiltin = opts.builtinVoice;
@@ -182,19 +183,26 @@ function waitForVoices(): Promise<void> {
 
 let utterance = 0;
 
+/** Stop talking, and drop anything still waiting to be said (a recording may be downloading). */
+export function cancelSpeech(): void {
+  utterance++;
+  synth()?.cancel?.();
+  stopVoice();
+}
+
 /** Speak Japanese text. Resolves when finished: true if it was said, false if it couldn't be. */
 export async function speak(text: string, opts: { rate?: number; pitch?: number } = {}): Promise<boolean> {
   if (!speechOn) return false;
-  const mine = ++utterance;
-  synth()?.cancel();
-  stopVoice();
+  cancelSpeech();
+  const mine = utterance;
   if (!preferBuiltin && !hasDeviceVoice()) await waitForVoices();
   if (mine !== utterance) return true;
   const pace = opts.rate ?? rate;
   if (!usesBuiltin()) {
-    if (await speakOnDevice(text, pace, opts.pitch)) return true;
-    if (mine !== utterance) return true;
-    deviceVoiceBroken = true;
+    const outcome = await speakOnDevice(text, pace, opts.pitch);
+    if (outcome === 'said' || mine !== utterance) return true;
+    if (outcome === 'blocked') return false;
+    if (outcome === 'broken') deviceVoiceBroken = true;
   }
   let started = false;
   const ok = await sayBuiltin(text, pace, () => {
@@ -202,19 +210,32 @@ export async function speak(text: string, opts: { rate?: number; pitch?: number 
     speaking(true);
   });
   if (started) speaking(false);
+  if (mine !== utterance) return true;
   // with neither voice working (offline, say), let the device's one try again next time
   if (!ok) deviceVoiceBroken = false;
   return ok;
 }
 
-function speakOnDevice(text: string, pace: number, pitch?: number): Promise<boolean> {
+/**
+ * How an attempt with the device's voice ended. "broken" means that voice can't be used, "failed" that it
+ * couldn't say this one (some need a network), and "blocked" that no sound may play now, whichever voice speaks.
+ */
+type Outcome = 'said' | 'broken' | 'failed' | 'blocked';
+
+function outcomeOf(error: string): Outcome {
+  if (error === 'canceled' || error === 'interrupted') return 'said';
+  if (['not-allowed', 'audio-busy', 'audio-hardware'].includes(error)) return 'blocked';
+  return ['language-unavailable', 'voice-unavailable', 'synthesis-unavailable', 'synthesis-failed'].includes(error) ? 'broken' : 'failed';
+}
+
+function speakOnDevice(text: string, pace: number, pitch?: number): Promise<Outcome> {
   return new Promise((resolve) => {
     let done = false;
-    const finish = (ok: boolean): void => {
+    const finish = (outcome: Outcome): void => {
       if (done) return;
       done = true;
       speaking(false);
-      resolve(ok);
+      resolve(outcome);
     };
     speaking(true);
     try {
@@ -223,14 +244,13 @@ function speakOnDevice(text: string, pace: number, pitch?: number): Promise<bool
       u.rate = pace;
       if (pitch !== undefined) u.pitch = pitch;
       u.voice = pickVoice();
-      u.onend = () => finish(true);
-      // only these mean the voice itself can't be used; a cancelled or blocked utterance says nothing about it
-      u.onerror = (e) => finish(!['language-unavailable', 'voice-unavailable', 'synthesis-unavailable', 'synthesis-failed'].includes(e.error));
+      u.onend = () => finish('said');
+      u.onerror = (e) => finish(outcomeOf(e.error));
       window.speechSynthesis.speak(u);
       // Some browsers never fire end; don't hang the UI (allow ~0.25s per character).
-      setTimeout(() => finish(true), Math.max(4000, text.length * 250));
+      setTimeout(() => finish('said'), Math.max(4000, text.length * 250));
     } catch {
-      finish(false);
+      finish('broken');
     }
   });
 }
@@ -238,6 +258,7 @@ function speakOnDevice(text: string, pace: number, pitch?: number): Promise<bool
 if (typeof window !== 'undefined') {
   synth()?.addEventListener?.('voiceschanged', () => {
     jaVoice = null;
+    deviceVoiceBroken = false; // a voice may have been installed: worth another try
   });
   const unlock = (): void => {
     if (speechOn && usesBuiltin()) unlockVoice();
