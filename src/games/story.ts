@@ -1,4 +1,4 @@
-import { h, ruby } from '../ui/dom';
+import { h, raw, ruby } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { chime, shell } from './common';
 import { shuffle } from '../core/srs';
@@ -47,7 +47,7 @@ export const storyGame: GameDef = {
     const passage = h(
       'article',
       { class: 'story' },
-      h('h2', null, `${story.emoji} ${story.title}`),
+      h('h2', null, raw(`${story.emoji} ${story.title}`)),
       story.text.map((p) => h('p', { class: 'story-p' }, ruby(p, mode))),
       h('button', { class: 'btn ghost small', onClick: () => void ctx.speak(story.text.map(readingOf).join('。')) }, '🔊 Read aloud'),
     );
@@ -63,7 +63,7 @@ export const storyGame: GameDef = {
       const order = shuffle(q.options.map((text, k) => ({ text, k })));
       let locked = false;
       const buttons = order.map((o) => {
-        const b = h('button', { class: 'choice text' }, o.text);
+        const b = h('button', { class: 'choice text' }, raw(o.text));
         b.addEventListener('click', async () => {
           if (locked) return;
           locked = true;
@@ -78,7 +78,7 @@ export const storyGame: GameDef = {
         });
         return b;
       });
-      qBox.replaceChildren(h('div', { class: 'big-en' }, q.q), h('div', { class: 'choices one-col' }, buttons));
+      qBox.replaceChildren(h('div', { class: 'big-en' }, raw(q.q)), h('div', { class: 'choices one-col' }, buttons));
     };
     const qBox = h('div', { class: 'story-q' });
     sh.body.replaceChildren(passage, qBox);

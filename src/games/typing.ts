@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import type { GameDef, GameContext, Item } from './types';
 import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { spellingWhy } from '../core/explain';
@@ -76,8 +76,8 @@ export const typingGame: GameDef = {
         dictation
           ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void dictate() }, '🔊 Listen'), heard)
           : production
-          ? h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? ''), h('div', { class: 'prompt-romaji' }, item.en ?? ''))
-          : h('div', { class: 'prompt prompt-kana' }, h('div', { class: 'prompt-jp jp' }, item.text), item.en ? h('div', { class: 'prompt-romaji' }, `${item.emoji ?? ''} ${item.en}`) : null),
+          ? h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? ''), h('div', { class: 'prompt-romaji' }, raw(item.en ?? '')))
+          : h('div', { class: 'prompt prompt-kana' }, h('div', { class: 'prompt-jp jp' }, item.text), item.en ? h('div', { class: 'prompt-romaji' }, raw(`${item.emoji ?? ''} ${item.en}`)) : null),
         preview,
         input,
         h('button', { class: 'btn primary', onClick: () => void submit() }, 'Enter ⏎'),

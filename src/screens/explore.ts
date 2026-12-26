@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h, ruby, say } from '../ui/dom';
+import { h, raw, ruby, say } from '../ui/dom';
 import { STOP_BY_ID, STOPS } from '../data/journey';
 import { CULTURE } from '../data/culture';
 import { sfx, speak } from '../core/audio';
@@ -36,7 +36,7 @@ export function exploreScreen(app: App, params: string[]): Screen {
       { class: 'callout daytrip' },
       h('h3', null, `🚃 Day trip: ${t.emoji} ${t.name}`),
       h('div', { class: 'spot-jp' }, ruby(t.jp, d.settings.furigana), h('button', { class: 'btn small ghost', onClick: () => void speak(readingOf(t.jp)), 'aria-label': `Hear ${t.name}` }, '🔊')),
-      done ? h('ul', null, t.facts.map((f) => h('li', null, f))) : h('p', { class: 'small' }, `A side trip from ${stop.name} — and a new prefecture for your passport.`),
+      done ? h('ul', null, t.facts.map((f) => h('li', null, raw(f)))) : h('p', { class: 'small' }, `A side trip from ${stop.name} — and a new prefecture for your passport.`),
       done ? h('p', { class: 'jp' }, t.phrase[0], ' ', h('button', { class: 'btn small ghost', onClick: () => void speak(t.phrase[0]), 'aria-label': 'Hear phrase' }, '🔊'), h('br'), h('small', null, t.phrase[1])) : null,
       h(
         'button',

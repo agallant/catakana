@@ -38,17 +38,22 @@ export class App {
   private chrome = new Set<string>(['map', 'dojo', 'cats', 'settings', 'stop', 'explore', 'passport', 'shop', 'progress']);
 
   /** resolves once the player's language is loaded; without its file the app starts in English */
-  readonly ready: Promise<boolean>;
+  readonly ready: Promise<boolean | null>;
 
   constructor(readonly root: HTMLElement) {
     this.askWho = this.store.players().length > 1;
     this.applySettings();
     this.ready = setLanguage(App.languageOf(this.store.data.settings));
+    let player = this.store.playerId;
     this.store.subscribe(() => {
+      const before = language();
       this.applySettings();
       // another player may read another language
       const wanted = App.languageOf(this.store.data.settings);
-      if (wanted !== language()) void setLanguage(wanted).then((ok) => ok && this.render());
+      const someoneElse = player !== this.store.playerId;
+      player = this.store.playerId;
+      // asked for even if it is the current one, so that a language the last player was still loading is dropped
+      if (someoneElse || wanted !== language()) void setLanguage(wanted).then((ok) => ok && wanted !== before && this.render());
       this.renderHud();
     });
     root.replaceChildren(this.hud, this.main, this.nav, this.toasts);

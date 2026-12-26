@@ -48,7 +48,7 @@ const MODES = {
 // English that has a Spanish version, so it must not be on a Spanish page. Short phrases could turn up by chance.
 const spanish = (await import('../src/i18n/es.ts')).default;
 const english = Object.keys(spanish)
-  .flatMap((k) => k.replace(/^!/, '').split(/\{(?:#|jp)?\}/))
+  .flatMap((k) => k.replace(/^!/, '').split(/\{(?:#|jp|=)?\}/))
   .map((k) => k.trim())
   .filter((k) => k.length >= 10 && /[A-Za-z]{2}.* [A-Za-z]{2}/.test(k))
   // some words are the same in both
@@ -127,7 +127,7 @@ async function visit(page, route, label) {
   if (seen.cut.length) report(label, `cards cut off: ${seen.cut.join(', ')}`);
   if (label.startsWith('in Spanish')) {
     const left = await page.evaluate((phrases) => {
-      const said = [...document.querySelectorAll('body *')].flatMap((e) => [e.getAttribute('aria-label') ?? '', e.title ?? '', ...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data)]);
+      const said = [...document.querySelectorAll('body *')].flatMap((e) => [...['aria-label', 'aria-valuetext', 'title', 'placeholder', 'alt'].map((a) => e.getAttribute(a) ?? ''), ...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data)]);
       return said.filter((t) => phrases.some((p) => t.includes(p)));
     }, english);
     if (left.length) report(label, `still in English: ${[...new Set(left)].join(' | ')}`);

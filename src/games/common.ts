@@ -114,7 +114,7 @@ export function shell(ctx: Pick<GameContext, 'root' | 'store' | 'quit'>, title: 
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       progress.style.width = `${pct}%`;
       bar.setAttribute('aria-valuenow', String(pct));
-      bar.setAttribute('aria-valuetext', `${done} of ${total}`);
+      bar.setAttribute('aria-valuetext', tr(`${done} of ${total}`));
     },
     setLives(n) {
       lives.hidden = ctx.store.data.settings.kid;

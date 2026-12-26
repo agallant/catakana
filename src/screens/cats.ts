@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { catSvg, FUR_PRESETS } from '../ui/cat';
 import { HATS, npcCats } from '../core/cats';
 import { sfx } from '../core/audio';
@@ -52,7 +52,7 @@ export function catsScreen(app: App): Screen {
   const el = h(
     'div',
     { class: 'screen cats' },
-    h('h2', null, `😺 ${d.name}`),
+    h('h2', null, raw(`😺 ${d.name}`)),
     preview,
     h('div', { class: 'swatches' }, furs),
     h('h3', null, 'Wardrobe'),

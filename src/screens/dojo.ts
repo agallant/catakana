@@ -1,6 +1,6 @@
 import type { App, Screen } from '../ui/app';
 import { getLevel, getPref, setPref } from '../core/prefs';
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { ALL_KANA, KANA_GROUPS, type Script } from '../data/kana';
 import { learnedKanaThrough, practiceUnit, wordsThrough } from '../core/curriculum';
 import { kanjiThrough } from '../core/items';
@@ -38,7 +38,7 @@ export function dojoScreen(app: App, params: string[] = []): Screen {
             { class: 'word-row', style: `--m:${m}` },
             h('span', { class: 'word-emoji' }, w.emoji),
             h('span', { class: 'jp word-jp' }, w.jp, w.kanji ? h('small', { class: 'kanji-peek' }, ` ${w.kanji}`) : null),
-            h('span', { class: 'word-en' }, w.en),
+            h('span', { class: 'word-en' }, raw(w.en)),
           );
           row.addEventListener('click', () => void speak(w.reading));
           return row;
@@ -55,7 +55,7 @@ export function dojoScreen(app: App, params: string[] = []): Screen {
             { class: 'chart-row' },
             ks.map((k) => {
               const m = mastery(d.srs[`kj:${k.char}`]);
-              const cell = h('button', { class: 'kcell', style: `--m:${m}`, 'aria-label': `${k.char} ${k.meaning}` }, h('span', { class: 'jp kc' }, k.char), h('span', { class: 'kr' }, k.meaning.split(' ')[0]!));
+              const cell = h('button', { class: 'kcell', style: `--m:${m}`, 'aria-label': `${k.char} ${k.meaning}` }, h('span', { class: 'jp kc' }, k.char), h('span', { class: 'kr' }, raw(k.meaning.split(' ')[0]!)));
               cell.addEventListener('click', () => void speak(primaryReading(k) || k.char));
               return cell;
             }),
@@ -69,7 +69,7 @@ export function dojoScreen(app: App, params: string[] = []): Screen {
         'div',
         { class: 'wordbook' },
         phrasesThrough(idx).map((p) => {
-          const row = h('button', { class: 'word-row' }, h('span', { class: 'word-emoji' }, p.emoji), h('span', { class: 'jp word-jp' }, p.jp), h('span', { class: 'word-en' }, p.en));
+          const row = h('button', { class: 'word-row' }, h('span', { class: 'word-emoji' }, p.emoji), h('span', { class: 'jp word-jp' }, p.jp), h('span', { class: 'word-en' }, raw(p.en)));
           row.addEventListener('click', () => void speak(p.kana));
           return row;
         }),

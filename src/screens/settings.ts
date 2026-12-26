@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h, say } from '../ui/dom';
+import { h, raw, say } from '../ui/dom';
 import { hasDeviceVoice, speak, sfx } from '../core/audio';
 import { allPackBytes, prepareVoice } from '../core/builtin-voice';
 import { LEVELS } from '../data/journey';
@@ -21,7 +21,11 @@ function grownUp(app: App): boolean {
 function languageSection(app: App): HTMLElement {
   const status = h('small', { role: 'status' });
   const choose = async (lang: Language): Promise<void> => {
-    if (!(await setLanguage(lang))) return say(status, 'That language could not be loaded. Are you online?');
+    const player = app.store.playerId;
+    const ok = await setLanguage(lang);
+    // another language was chosen, or another player took over, while this one was loading
+    if (ok === null || app.store.playerId !== player) return;
+    if (!ok) return say(status, 'That language could not be loaded. Are you online?');
     app.store.update((s) => { s.settings.language = lang; });
     app.render();
   };
@@ -173,7 +177,7 @@ function playersSection(app: App): HTMLElement {
     h(
       'div',
       { class: 'row' },
-      h('span', null, `🐱 ${p.name}${p.active ? ' ✔' : ''}`),
+      h('span', null, raw(`🐱 ${p.name}${p.active ? ' ✔' : ''}`)),
       p.active
         ? null
         : h('button', { class: 'btn ghost small', onClick: () => { store.switchPlayer(p.id); app.go(store.data.started ? 'map' : 'welcome'); } }, 'Play as'),

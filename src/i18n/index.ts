@@ -3,8 +3,10 @@
  * dictionaries, loaded only when chosen. Text is translated where it reaches the page (src/ui/dom.ts), so screens
  * and games need nothing special. Whatever has no translation, such as word meanings, stays as it is.
  *
- * Keys may hold {} for anything, {#} for a number and {jp} for Japanese (no Latin letters); translations
- * place them by position: {0}, {1}… Keys that start with ! are so general that they would also match lesson content; only
+ * Lesson content and names are put on the page with raw(), so that they are never taken for a label.
+ *
+ * Keys may hold {} for text that is translated in turn, {=} for text that stays as it is (names, meanings, what the
+ * player wrote), {#} for a number and {jp} for Japanese (no Latin letters); translations place them by position: {0}, {1}… Keys that start with ! are so general that they would also match lesson content; only
  * explain() uses them.
  */
 export type Language = 'en' | 'es';
@@ -21,6 +23,8 @@ interface Pattern {
   /** general enough to match lesson content by accident */
   loose: boolean;
   out: string;
+  /** which holes hold text that must not be translated */
+  asIs: boolean[];
 }
 
 let current: Language = 'en';
@@ -41,7 +45,7 @@ export function language(): Language {
   return current;
 }
 
-const HOLE = /\{(?:#|jp)?\}/;
+const HOLE = /\{(?:#|jp|=)?\}/;
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -51,10 +55,11 @@ function compile(entry: string, out: string): Pattern {
   // what stands in quotes ends at the quote, and a general pattern covers one sentence
   const any = key.includes('“') ? '([^“”]*?)' : loose ? '((?:(?![.!?] \\S).)*?)' : '(.*?)';
   const re = key
-    .split(/(\{(?:#|jp)?\})/)
-    .map((p) => (p === '{}' ? any : p === '{#}' ? '([\\d,.]+)' : p === '{jp}' ? '([^A-Za-z]*?)' : escape(p)))
+    .split(/(\{(?:#|jp|=)?\})/)
+    .map((p) => (p === '{}' || p === '{=}' ? any : p === '{#}' ? '([\\d,.]+)' : p === '{jp}' ? '([^A-Za-z]*?)' : escape(p)))
     .join('');
-  return { re: new RegExp(`^${re}$`, 's'), loose, out };
+  const asIs = (key.match(new RegExp(HOLE, 'g')) ?? []).map((p) => p === '{=}');
+  return { re: new RegExp(`^${re}$`, 's'), loose, out, asIs };
 }
 
 export function useDictionary(lang: Language, dict: Dictionary | null): void {
@@ -70,24 +75,47 @@ export function useDictionary(lang: Language, dict: Dictionary | null): void {
   if (typeof document !== 'undefined') document.documentElement.lang = lang;
 }
 
-/** Switch language. If its file can't be loaded, everything stays as it was. */
-export async function setLanguage(lang: Language): Promise<boolean> {
-  if (lang === current) return true;
-  try {
-    useDictionary(lang, lang === 'en' ? null : (await LOADERS[lang]()).default);
-    return true;
-  } catch {
-    return false;
+let loading: { lang: Language; done: Promise<boolean | null> } | null = null;
+
+/**
+ * Switch language. If its file can't be loaded, everything stays as it was and the answer is false. Only the latest
+ * choice counts: a load that finishes after another language was asked for changes nothing and answers null.
+ */
+export function setLanguage(lang: Language): Promise<boolean | null> {
+  if (loading?.lang === lang) return loading.done;
+  loading = null;
+  if (lang === current) return Promise.resolve(true);
+  if (lang === 'en') {
+    useDictionary('en', null);
+    return Promise.resolve(true);
   }
+  const mine = { lang, done: LOADERS[lang]().then(
+    ({ default: dict }) => {
+      if (loading !== mine) return null;
+      loading = null;
+      useDictionary(lang, dict);
+      return true;
+    },
+    () => {
+      if (loading !== mine) return null;
+      loading = null;
+      return false;
+    },
+  ) };
+  loading = mine;
+  return mine.done;
 }
 
 function lookUp(text: string, loosely: boolean): string | null {
   const known = exact!.get(text);
   if (known !== undefined) return known;
   if (!/[A-Za-z]{2}/.test(text)) return null;
-  for (const { re, loose, out } of patterns) {
+  for (const { re, loose, out, asIs } of patterns) {
     const m = loosely || !loose ? re.exec(text) : null;
-    if (m) return out.replace(/\{(\d)\}/g, (_, i: string) => translate(m[Number(i) + 1] ?? '', loosely));
+    if (m) return out.replace(/\{(\d)\}/g, (_, i: string) => {
+      const held = m[Number(i) + 1] ?? '';
+      return asIs[Number(i)] ? held : translate(held, loosely);
+    });
   }
   return null;
 }

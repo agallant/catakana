@@ -259,6 +259,11 @@ export class Store {
     return true;
   }
 
+  /** Who is playing now. */
+  get playerId(): string {
+    return this.index.active;
+  }
+
   /** Switch to another player's save. */
   switchPlayer(id: string): void {
     if (id === this.index.active || !this.index.ids.includes(id)) return;

@@ -12,6 +12,14 @@ function append(el: Element, child: Child): void {
   else el.appendChild(document.createTextNode(typeof child === 'string' ? tr(child) : String(child)));
 }
 
+/**
+ * Text that stays exactly as written: what is being learned (words, meanings, answers, stories) and names. As a plain
+ * string it would be translated whenever it happens to match a label, such as "tomorrow" or a cat called Summer.
+ */
+export function raw(text: string): Text {
+  return document.createTextNode(text);
+}
+
 /** attributes people read or hear */
 const SPOKEN = new Set(['aria-label', 'placeholder', 'title', 'alt']);
 

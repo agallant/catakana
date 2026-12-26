@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { sfx } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { distractors, displayPrompt, meaning, recordAnswer, sessionItems, shell, startingLives } from './common';
@@ -50,7 +50,7 @@ export const sushiGame: GameDef = {
           'button',
           { class: `plate ${reverse ? 'jp' : ''} ${!reverse && item.kind !== 'kana' ? 'plate-wide' : ''}`, 'data-id': c.id },
           h('span', { class: 'plate-food' }, '🍣'),
-          h('span', { class: 'plate-label' }, label(c)),
+          h('span', { class: 'plate-label' }, raw(label(c))),
         );
         btn.addEventListener('click', () => {
           if (locked) return;

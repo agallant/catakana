@@ -1,4 +1,4 @@
-import { h, sleep, say } from '../ui/dom';
+import { h, raw, say, sleep } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell } from './common';
 import { pickItems, shuffle } from '../core/srs';
@@ -77,9 +77,9 @@ export const shadowGame: GameDef = {
           const heard = await recognizeOnce();
           const score = Math.max(0, ...heard.map((t) => speechScore(t, [p.jp, p.kana, ...(p.alts ?? [])])));
           if (heard.length) {
-            say(status, `I heard: “${heard[0]}” — ${Math.round(score * 100)}% match`);
-            if (score >= (ctx.level === 3 ? 0.8 : 0.6)) return void decide(true);
-            status.textContent += '. Try again, or rate yourself.';
+            const passed = score >= (ctx.level === 3 ? 0.8 : 0.6);
+            say(status, `I heard: “${heard[0]}” — ${Math.round(score * 100)}% match${passed ? '' : '. Try again, or rate yourself.'}`);
+            if (passed) return void decide(true);
           } else {
             say(status, 'I couldn’t hear that (speech recognition may need a connection). Rate yourself below.');
           }
@@ -107,7 +107,7 @@ export const shadowGame: GameDef = {
         mine.after(selfRate);
       };
       sh.body.replaceChildren(
-        h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, p.emoji), h('div', { class: 'phrase-jp jp' }, p.jp), h('div', { class: 'prompt-romaji' }, p.en)),
+        h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, p.emoji), h('div', { class: 'phrase-jp jp' }, p.jp), h('div', { class: 'prompt-romaji' }, raw(p.en))),
         h(
           'div',
           { class: 'row' },

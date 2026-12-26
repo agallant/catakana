@@ -1,5 +1,5 @@
 import { explain } from '../i18n';
-import { h, ruby } from '../ui/dom';
+import { h, raw, ruby } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -82,7 +82,7 @@ export const onomatopoeiaGame: GameDef = {
           sh.setLives(lives);
         }
         reveal.replaceChildren(
-          h('div', { class: 'jp' }, `${o.emoji} ${o.word} = ${o.en}`),
+          h('div', { class: 'jp' }, raw(`${o.emoji} ${o.word} = ${o.en}`)),
           h('div', { class: 'jp' }, ruby(filled, 'always')),
           h('div', { class: 'muted' }, o.exEn),
         );
@@ -115,7 +115,7 @@ export const onomatopoeiaGame: GameDef = {
       // levels 1–2: what does it mean?
       const options = meaningChoices(base, words, ctx.level === 1 ? 2 : 3);
       const buttons = options.map((c) => {
-        const b = h('button', { class: 'choice text' }, `${c.emoji} ${c.en}`);
+        const b = h('button', { class: 'choice text' }, raw(`${c.emoji} ${c.en}`));
         b.addEventListener('click', () => {
           if (locked) return;
           void done(c.id === base.id, b, buttons[options.indexOf(base)], c);

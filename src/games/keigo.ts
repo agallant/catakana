@@ -1,4 +1,4 @@
-import { h, ruby } from '../ui/dom';
+import { h, raw, ruby } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -65,7 +65,7 @@ export const keigoGame: GameDef = {
             lives--;
             sh.setLives(lives);
           }
-          reveal.replaceChildren(h('div', { class: 'jp' }, ruby(filled, 'always')), h('div', { class: 'muted' }, r.use.en));
+          reveal.replaceChildren(h('div', { class: 'jp' }, ruby(filled, 'always')), h('div', { class: 'muted' }, raw(r.use.en)));
           void ctx.speak(readingOf(filled));
           await sh.settle(ok, 1300, keigoWhy(r));
           idx++;
@@ -83,7 +83,7 @@ export const keigoGame: GameDef = {
         { class: 'prompt' },
         h('div', { class: 'prompt-emoji' }, '🏮'),
         h('div', { class: 'prompt-jp jp keigo-ex' }, ruby(r.use.ex, mode)),
-        h('div', { class: 'prompt-romaji' }, h('span', { class: 'jp' }, ruby(r.verb.plain, mode)), ` · ${r.verb.en}`),
+        h('div', { class: 'prompt-romaji' }, h('span', { class: 'jp' }, ruby(r.verb.plain, mode)), raw(` · ${r.verb.en}`)),
         chip,
       );
       sh.body.replaceChildren(prompt, h('div', { class: 'choices one-col' }, buttons), reveal);

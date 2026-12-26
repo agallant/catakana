@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { h, ruby } from '../ui/dom';
+import { h, raw, ruby } from '../ui/dom';
 import type { GameDef, GameContext, Item } from './types';
 import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
@@ -111,7 +111,7 @@ export const kitchenGame: GameDef = {
         { class: 'prompt' },
         h('div', { class: 'prompt-emoji' }, '🍳'),
         h('div', { class: 'prompt-jp jp kitchen-verb' }, ruby(dish.shown, ctx.store.data.settings.furigana)),
-        h('div', { class: 'prompt-romaji' }, `${dish.word.emoji ?? ''} ${dish.word.en ?? ''}`),
+        h('div', { class: 'prompt-romaji' }, raw(`${dish.word.emoji ?? ''} ${dish.word.en ?? ''}`)),
         h('div', { class: 'form-chip' }, `→ ${dish.label}`),
       );
       if (ctx.level === 3) {

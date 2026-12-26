@@ -1,6 +1,6 @@
 import type { App, Screen } from '../ui/app';
 import { getLevel, setPref } from '../core/prefs';
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { LEVELS, LEVEL_BLURB, STOP_BY_ID, STOPS } from '../data/journey';
 import { GAMES } from '../games';
 import { gameList } from '../ui/gamelist';
@@ -82,7 +82,7 @@ export function stopScreen(app: App, params: string[]): Screen {
       h('div', { class: 'npc-cat' }, catSvg(place.npc.look, 'smile', 84)),
       h('div', { class: 'speech' }, h('strong', null, `${place.npc.name}`), h('div', { class: 'jp' }, ruby(place.npc.hello[0], d.settings.furigana)), h('div', { class: 'small' }, place.npc.hello[1])),
     ),
-    h('section', { class: 'facts' }, h('h3', null, 'Travel notes 📒'), h('ul', null, place.facts.map((f) => h('li', null, f)))),
+    h('section', { class: 'facts' }, h('h3', null, 'Travel notes 📒'), h('ul', null, place.facts.map((f) => h('li', null, raw(f))))),
     h('button', { class: 'btn big', onClick: () => app.go(`explore/${place.id}`) }, `🧭 Explore ${place.name} — sights, souvenirs & quiz`),
     h(
       'section',

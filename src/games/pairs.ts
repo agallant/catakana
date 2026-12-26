@@ -1,4 +1,4 @@
-import { h, sleep } from '../ui/dom';
+import { h, raw, sleep } from '../ui/dom';
 import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, meaning, shell, sessionItems } from './common';
@@ -55,7 +55,7 @@ export const pairsGame: GameDef = {
     const cols = 4;
     const grid = h('div', { class: 'pairs-grid', style: `grid-template-columns: repeat(${cols}, 1fr)` });
     cards.forEach((card) => {
-      const el = h('button', { class: 'pcard' }, h('span', { class: 'pcard-back' }, '🐾'), h('span', { class: `pcard-front ${card.face === 'jp' ? 'jp' : ''} ${textSize(card.text)}`, lang: card.face === 'jp' ? 'ja' : 'en' }, card.text));
+      const el = h('button', { class: 'pcard' }, h('span', { class: 'pcard-back' }, '🐾'), h('span', { class: `pcard-front ${card.face === 'jp' ? 'jp' : ''} ${textSize(card.text)}`, lang: card.face === 'jp' ? 'ja' : 'en' }, raw(card.text)));
       el.addEventListener('click', async () => {
         if (busy || el.classList.contains('open') || el.classList.contains('done')) return;
         el.classList.add('open');

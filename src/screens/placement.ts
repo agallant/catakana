@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h, ruby, sleep, say } from '../ui/dom';
+import { h, raw, ruby, say, sleep } from '../ui/dom';
 import { ALL_KANA } from '../data/kana';
 import { LEVELS, LEVEL_BLURB, STOPS } from '../data/journey';
 import { sfx } from '../core/audio';
@@ -7,6 +7,7 @@ import { catSvg } from '../ui/cat';
 import { review } from '../core/srs';
 import { checkAchievements } from '../core/progress';
 import { unitIndexFor } from '../core/curriculum';
+import { explain } from '../i18n';
 import type { Store } from '../core/store';
 import {
   KANA_PASS,
@@ -153,7 +154,7 @@ export function placementScreen(app: App): Screen {
                 'details',
                 null,
                 h('summary', null, `What you missed (${misses.length})`),
-                h('ul', null, misses.map(({ question: q }) => h('li', null, q.markup ? ruby(q.prompt, 'always') : h('span', { class: 'jp' }, q.prompt), ` → ${q.choices[q.answer]}`, q.note ? h('div', { class: 'small' }, q.note) : null))),
+                h('ul', null, misses.map(({ question: q }) => h('li', null, q.markup ? ruby(q.prompt, 'always') : h('span', { class: 'jp' }, q.prompt), raw(` → ${q.choices[q.answer]}`), q.note ? h('div', { class: 'small' }, explain(q.note)) : null))),
               ),
             )
           : null,
@@ -216,7 +217,7 @@ export function placementScreen(app: App): Screen {
           else if (n === picked) b.classList.add('wrong');
         });
         (ok ? sfx.correct : sfx.wrong)();
-        if (q.note && !ok) say(note, q.note);
+        if (q.note && !ok) say(note, explain(q.note));
         await sleep(ok ? 450 : q.note ? 1300 : 700);
         if (!root.isConnected) return;
         i++;
@@ -229,7 +230,7 @@ export function placementScreen(app: App): Screen {
         ask();
       };
       const buttons = q.choices.map((c, n) => {
-        const b = h('button', { class: 'choice text' }, c);
+        const b = h('button', { class: 'choice text' }, raw(c));
         b.addEventListener('click', () => void answered(n));
         return b;
       });

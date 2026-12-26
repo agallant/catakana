@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import es from '../src/i18n/es';
 import { deviceLanguage, explain, language, setLanguage, tr, useDictionary } from '../src/i18n';
-import { adjectiveWhy, counterWhy, dateWhy, durationWhy, timeWhy, verbWhy } from '../src/core/explain';
+import { adjectiveWhy, counterWhy, dateWhy, durationWhy, spellingWhy, timeWhy, verbWhy } from '../src/core/explain';
 import { FORM_LABEL, isVerbEntry, type Form } from '../src/core/conjugate';
 import { ADJECTIVES, ADJ_FORM_LABEL, type AdjForm } from '../src/core/adjectives';
 import { COUNTERS } from '../src/data/counters';
@@ -12,25 +12,40 @@ import { DURATION_MAX, DURATION_UNITS } from '../src/data/time';
 import { ALL_WORDS } from '../src/data/vocab';
 import { HATS } from '../src/core/cats';
 import { SKILLS } from '../src/ui/gamelist';
-import { h, fill } from '../src/ui/dom';
+import { h, fill, raw } from '../src/ui/dom';
+import { App } from '../src/ui/app';
+import { SCENES } from '../src/data/roleplay';
+import { PARTICLES } from '../src/data/particles';
+import type { Item } from '../src/games/types';
+import { settingsScreen } from '../src/screens/settings';
 
 afterEach(() => useDictionary('en', null));
 
-/** Every piece of text in a source file: literals, and templates with their holes as {}. */
-function strings(file: string): string[] {
-  const out = new Set<string>();
+/**
+ * Every piece of text in a source file: literals, and templates with their holes as {}. Text handed to explain() is
+ * looked up sentence by sentence, everything else as a whole.
+ */
+function texts(file: string): { text: string; explained: boolean }[] {
+  const out = new Map<string, boolean>();
+  const put = (text: string, n: ts.Node): void => {
+    let explained = file.endsWith('core/explain.ts');
+    for (let up = n.parent; up && !explained; up = up.parent) explained = ts.isCallExpression(up) && up.expression.getText(source) === 'explain';
+    // once shown as a whole is enough to need a translation as a whole
+    out.set(text, explained && out.get(text) !== false);
+  };
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
   const visit = (n: ts.Node): void => {
     if (ts.isImportDeclaration(n) || ts.isTypeNode(n)) return;
     // class names, link targets, ids and the like are not shown to anyone
     if (ts.isPropertyAssignment(n) && NOT_TEXT.has(n.name.getText(source).replace(/'/g, ''))) return;
-    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) out.add(n.text);
-    else if (ts.isTemplateExpression(n)) out.add(n.head.text + n.templateSpans.map((s) => `{}${s.literal.text}`).join(''));
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) put(n.text, n);
+    else if (ts.isTemplateExpression(n)) put(n.head.text + n.templateSpans.map((s) => `{}${s.literal.text}`).join(''), n);
     ts.forEachChild(n, visit);
   };
   visit(source);
-  return [...out];
+  return [...out].map(([text, explained]) => ({ text, explained }));
 }
+const strings = (file: string): string[] => texts(file).map((x) => x.text);
 const NOT_TEXT = new Set(['class', 'id', 'for', 'type', 'href', 'target', 'rel', 'src', 'viewBox', 'd', 'fill', 'stroke', 'role', 'style', 'transform', 'inputmode', 'autocomplete']);
 
 const files = (dir: string): string[] => readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => join(dir, f));
@@ -54,19 +69,57 @@ const SAME = [
 
 describe('Spanish', () => {
   beforeEach(() => useDictionary('es', es));
-  const shape = (key: string): string => key.replace(/^!/, '').replace(/\{(?:#|jp)?\}/g, '{}');
+  const shape = (key: string): string => key.replace(/^!/, '').replace(/\{(?:#|jp|=)?\}/g, '{}');
   const known = new Set(Object.keys(es).map(shape));
+
+  /** Whether the text comes out in Spanish, looked up the way the app does it. A hole may hold a number, Japanese or a word. */
+  const covered = (text: string, explained: boolean): boolean => {
+    const key = text.trim().replace(/(\{\})+/g, '{}');
+    if (known.has(key)) return !loose.has(key) || explained;
+    return ['7', 'ねこ', 'inu', ''].some((x) => {
+      const full = text.replaceAll('{}', x);
+      const parts = explained ? full.trim().split(/(?<=[.!?]) (?=\S)(?![^“”]*”)/).filter((s) => /[A-Za-z]{2}/.test(s.replaceAll(x, ''))) : [full];
+      // every sentence, or part of it would stay in English
+      return parts.every((s) => (explained ? explain(s) : tr(s)) !== s);
+    });
+  };
+  const loose = new Set(Object.keys(es).filter((k) => k.startsWith('!') && !(k.slice(1) in es)).map(shape));
 
   it('has every piece of interface text', () => {
     const missing = INTERFACE.flatMap((file) =>
-      strings(file)
-        .filter((s) => /[A-Za-z]{2}/.test(s.replaceAll('{}', '')) && (/[A-Z]/.test(s) || /[a-z] [a-z]/.test(s)))
-        .filter((s) => !SAME.some((re) => re.test(s)) && !/^[a-zA-Z]+([-/][\w{}]*)+$/.test(s) && !/^[a-z]+([A-Z][a-z]+)+$/.test(s) && !/^[a-z -]+$/.test(s))
-        // a hole may hold a number, Japanese or a word
-        .filter((s) => !known.has(s.trim()) && !['7', 'ねこ', ''].some((x) => explain(s.replaceAll('{}', x)) !== s.replaceAll('{}', x)))
-        .map((s) => `${file}: ${s}`),
+      texts(file)
+        .filter(({ text: s }) => /[A-Za-z]{2}/.test(s.replaceAll('{}', '')) && (/[A-Z]/.test(s) || /[a-z] [a-z]/.test(s)))
+        .filter(({ text: s }) => !SAME.some((re) => re.test(s)) && !/^[a-zA-Z]+([-/][\w{}]*)+$/.test(s) && !/^[a-z]+([A-Z][a-z]+)+$/.test(s) && !/^[a-z -]+$/.test(s))
+        .filter(({ text, explained }) => !covered(text, explained))
+        .map(({ text }) => `${file}: ${text}`),
     );
     expect(missing).toEqual([]);
+  });
+
+  it('notices a sentence that is only partly translated, and one that is not looked up loosely', () => {
+    expect(covered('It is {}. Something nobody translated.', true)).toBe(false);
+    expect(covered('It is {}. You wrote {}.', true)).toBe(true);
+    expect(covered('It is {}. You wrote {}.', false)).toBe(false);
+    expect(covered('It is {}.', false)).toBe(false);
+  });
+
+  it('gives the reason behind every role-play reply and particle', () => {
+    const whys = [...SCENES.flatMap((s) => s.turns.flatMap((t) => t.replies.map((r) => r.why))), ...PARTICLES.map((p) => p.why)];
+    expect(whys.filter((w) => tr(w) === w)).toEqual([]);
+  });
+
+  it('keeps names, meanings and what the player wrote as they are', () => {
+    expect(tr('Summer · Lv 3')).toBe('Summer · Nv 3');
+    expect(tr('Summer is asleep')).toBe('Summer está durmiendo');
+    expect(tr('Erase Home’s progress? Other players on this device are not affected.')).toContain('Home');
+    expect(explain('民 means “people”.')).toBe('民 significa «people».');
+    expect(explain('あした means “tomorrow”. You picked 民 (たみ), “people”.')).toBe('あした significa «tomorrow». Elegiste 民 (たみ), «people».');
+    const inu: Item = { id: 'inu', kind: 'word', text: 'いぬ', reading: 'いぬ', romaji: 'inu', en: 'dog' };
+    expect(spellingWhy(inu, 'ine')).toBe('Es いぬ, inu (“dog”). Escribiste ine.');
+    expect(spellingWhy(inu, 'いね')).toBe('Es いぬ, inu (“dog”). Escribiste いね.');
+    // counting things does need the noun
+    expect(explain('How many books?')).toBe('¿Cuántos hay? (libros)');
+    expect(h('p', null, raw('tomorrow')).textContent).toBe('tomorrow');
   });
 
   it('names the skills and the wardrobe', () => {
@@ -75,7 +128,7 @@ describe('Spanish', () => {
 
   it('puts every hole of the English text somewhere it exists', () => {
     for (const [key, out] of Object.entries(es)) {
-      const holes = (key.match(/\{(?:#|jp)?\}/g) ?? []).length;
+      const holes = (key.match(/\{(?:#|jp|=)?\}/g) ?? []).length;
       for (const m of out.matchAll(/\{(\d)\}/g)) expect(Number(m[1]), key).toBeLessThan(holes);
       expect(out.trim(), key).not.toBe('');
     }
@@ -136,5 +189,35 @@ describe('choosing a language', () => {
     expect([language(), document.documentElement.lang, tr('Quit')]).toEqual(['es', 'es', 'Salir']);
     await setLanguage('en');
     expect([document.documentElement.lang, tr('Quit')]).toEqual(['en', 'Quit']);
+  });
+  it('keeps the latest choice when an earlier one is still loading', async () => {
+    const first = setLanguage('es');
+    expect(await setLanguage('en')).toBe(true);
+    expect(await first).toBe(null);
+    expect([language(), tr('Quit')]).toEqual(['en', 'Quit']);
+  });
+  it('loads once when the same language is asked for twice', async () => {
+    expect(await Promise.all([setLanguage('es'), setLanguage('es')])).toEqual([true, true]);
+    expect(language()).toBe('es');
+  });
+  it('is not carried over to a player who takes over meanwhile', async () => {
+    localStorage.clear();
+    const app = new App(document.createElement('div'));
+    app.store.update((s) => { s.settings.language = 'en'; });
+    const first = app.store.playerId;
+    app.render = () => {};
+    app.store.addPlayer();
+    expect(app.store.playerId).not.toBe(first);
+    app.store.update((s) => { s.settings.language = 'en'; });
+    await app.ready;
+    const el = settingsScreen(app).el;
+    el.querySelector<HTMLButtonElement>('button[lang=es]')!.click();
+    app.store.switchPlayer(first);
+    await new Promise((r) => setTimeout(r, 50));
+    expect([app.store.data.settings.language, language()]).toEqual(['en', 'en']);
+    // and the same player can still choose it
+    settingsScreen(app).el.querySelector<HTMLButtonElement>('button[lang=es]')!.click();
+    await new Promise((r) => setTimeout(r, 50));
+    expect([app.store.data.settings.language, language()]).toEqual(['es', 'es']);
   });
 });

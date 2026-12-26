@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { fill, h } from '../ui/dom';
+import { fill, h, raw } from '../ui/dom';
 import { STOP_BY_ID, STOPS } from '../data/journey';
 import { lessonBatch } from '../core/items';
 import { sfx, speak } from '../core/audio';
@@ -32,10 +32,10 @@ function kanjiCard(item: Item): (HTMLElement | null)[] {
   return [
     h('div', { class: 'small' }, '🈁 Kanji'),
     h('div', { class: 'kanji-row' }, h('div', { class: 'lesson-glyph jp' }, item.text), strokesFor(item.text)),
-    h('div', { class: 'lesson-en' }, `${item.emoji ?? ''} ${item.en ?? ''}`),
+    h('div', { class: 'lesson-en' }, raw(`${item.emoji ?? ''} ${item.en ?? ''}`)),
     k ? h('div', { class: 'readings' }, k.kun.length ? h('div', null, h('strong', null, 'kun: '), h('span', { class: 'jp' }, k.kun.join('、'))) : null, k.on.length ? h('div', null, h('strong', null, 'on: '), h('span', { class: 'jp' }, k.on.join('、'))) : null) : null,
     examples.length
-      ? h('div', { class: 'example' }, examples.map((w) => h('div', null, h('ruby', { class: 'jp' }, w.kanji ?? w.jp, h('rt', null, w.reading)), ` ${w.emoji} ${w.en}`)))
+      ? h('div', { class: 'example' }, examples.map((w) => h('div', null, h('ruby', { class: 'jp' }, w.kanji ?? w.jp, h('rt', null, w.reading)), raw(` ${w.emoji} ${w.en}`))))
       : null,
     h('p', { class: 'small' }, 'kun = native Japanese reading (used alone) · on = Chinese-derived reading (used in compounds)'),
   ];
@@ -87,11 +87,11 @@ export function lessonScreen(app: App, params: string[]): Screen {
     fill(
       card,
       h('div', { class: 'small' }, '📐 Grammar'),
-      h('h2', null, gp.title),
+      h('h2', null, raw(gp.title)),
       h('div', { class: 'grammar-pattern jp' }, gp.pattern),
-      h('p', null, gp.explain),
+      h('p', null, raw(gp.explain)),
       gp.examples.map((ex) =>
-        h('div', { class: 'grammar-ex' }, h('div', { class: 'jp' }, ex.jp, ' ', h('button', { class: 'btn small ghost', onClick: () => void speak(ex.jp), 'aria-label': 'Hear example' }, '🔊')), h('small', null, ex.en)),
+        h('div', { class: 'grammar-ex' }, h('div', { class: 'jp' }, ex.jp, ' ', h('button', { class: 'btn small ghost', onClick: () => void speak(ex.jp), 'aria-label': 'Hear example' }, '🔊')), h('small', null, raw(ex.en))),
       ),
     );
   };
@@ -112,9 +112,9 @@ export function lessonScreen(app: App, params: string[]): Screen {
         : hints
           ? h('div', { class: 'lesson-romaji small-romaji' }, item.romaji)
           : revealRomaji(item.romaji),
-      item.en ? h('div', { class: 'lesson-en' }, `${item.emoji ?? ''} ${item.en}`) : null,
+      item.en ? h('div', { class: 'lesson-en' }, raw(`${item.emoji ?? ''} ${item.en}`)) : null,
       mn ? h('div', { class: 'mnemonic' }, `🐾 ${mn}`) : null,
-      ex ? h('div', { class: 'example' }, 'e.g. ', h('span', { class: 'jp' }, ex.jp), hints ? ` (${ex.romaji})` : '', ` ${ex.emoji} ${ex.en}`) : null,
+      ex ? h('div', { class: 'example' }, 'e.g. ', h('span', { class: 'jp' }, ex.jp), hints ? ` (${ex.romaji})` : '', raw(` ${ex.emoji} ${ex.en}`)) : null,
       h('button', { class: 'btn primary', onClick: () => void speak(item.reading) }, '🔊 Hear it'),
     );
     void speak(item.reading);

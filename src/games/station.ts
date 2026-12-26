@@ -1,5 +1,5 @@
 import { explain } from '../i18n';
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import type { GameDef, GameContext, Item } from './types';
 import { recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -74,7 +74,7 @@ export const stationGame: GameDef = {
       );
       const buttons = choices.map((c) => {
         const kana = listening || kanjiSign;
-        const b = h('button', { class: `choice text ${kana ? 'jp' : ''}` }, kana ? c.text : `${c.emoji} ${c.en}`);
+        const b = h('button', { class: `choice text ${kana ? 'jp' : ''}` }, raw(kana ? c.text : `${c.emoji} ${c.en}`));
         b.addEventListener('click', async () => {
           if (locked) return;
           locked = true;
