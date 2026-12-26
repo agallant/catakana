@@ -79,6 +79,7 @@ describe('speaking', () => {
 
   class Utterance {
     lang = '';
+    onstart = () => undefined;
     onend = () => undefined;
     onerror = (_: { error: string }) => undefined;
     constructor(public text: string) {}
@@ -138,6 +139,27 @@ describe('speaking', () => {
     expect(builtin).toHaveBeenCalledOnce();
     await audio.speak('いぬ');
     expect(said).toEqual(['ねこ', 'いぬ']);
+  });
+  it('switches when the device’s voice never starts, but not when it only never says that it ended', async () => {
+    let starts = false;
+    const { audio, said, builtin } = await setUp('ja-JP', (u) => { if (starts) u.onstart(); });
+    vi.useFakeTimers();
+    try {
+      starts = true;
+      let line = audio.speak('ねこ');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await line).toBe(true);
+      expect(builtin).not.toHaveBeenCalled();
+      starts = false;
+      line = audio.speak('ねこ');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await line).toBe(true);
+      expect(builtin).toHaveBeenCalledOnce();
+      await audio.speak('いぬ');
+      expect(said).toEqual(['ねこ', 'ねこ']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('reports it when the browser allows no sound', async () => {
     const { audio, builtin } = await setUp('ja-JP', (u) => u.onerror({ error: 'not-allowed' }));

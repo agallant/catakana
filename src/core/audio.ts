@@ -217,6 +217,7 @@ export async function speak(text: string, opts: { rate?: number; pitch?: number;
     if (outcome === 'said' || mine !== utterance) return true;
     if (outcome === 'blocked') return failed();
     if (outcome === 'broken') deviceVoiceBroken = true;
+    synth()?.cancel?.(); // it mustn't start after all, over the built-in voice
   }
   let started = false;
   const ok = await sayBuiltin(text, pace, () => {
@@ -246,6 +247,7 @@ function outcomeOf(error: string): Outcome {
 function speakOnDevice(text: string, pace: number, pitch?: number): Promise<Outcome> {
   return new Promise((resolve) => {
     let done = false;
+    let started = false;
     const finish = (outcome: Outcome): void => {
       if (done) return;
       done = true;
@@ -259,11 +261,14 @@ function speakOnDevice(text: string, pace: number, pitch?: number): Promise<Outc
       u.rate = pace;
       if (pitch !== undefined) u.pitch = pitch;
       u.voice = pickVoice();
+      u.onstart = () => { started = true; };
       u.onend = () => finish('said');
       u.onerror = (e) => finish(outcomeOf(e.error));
       window.speechSynthesis.speak(u);
+      // Some voices are listed but silently never start.
+      setTimeout(() => { if (!started) finish('broken'); }, 4000);
       // Some browsers never fire end; don't hang the UI (allow ~0.25s per character).
-      setTimeout(() => finish('said'), Math.max(4000, text.length * 250));
+      setTimeout(() => finish('said'), Math.max(4500, text.length * 250));
     } catch {
       finish('broken');
     }

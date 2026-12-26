@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Store } from '../src/core/store';
+import { CONVERSATIONS } from '../src/data/conversations';
+import { sentencesThrough } from '../src/core/sentences';
 import { STOPS } from '../src/data/journey';
 import { firstStopOfTier } from '../src/core/curriculum';
 import type { App } from '../src/ui/app';
@@ -73,7 +75,8 @@ describe('when Japanese can’t be spoken', () => {
     expect(el.querySelector('.big-en')).toBeNull();
     finishLine(false);
     await vi.advanceTimersByTimeAsync(0);
-    expect(el.querySelector('.big-en')!.textContent).not.toBe('');
+    const meant = sentencesThrough(firstStopOfTier('N5')).filter((s) => s.chunks.join('') === said[0]).map((s) => s.en);
+    expect(meant).toContain(el.querySelector('.big-en')!.textContent);
   });
   it('shows a whole conversation at once, and tries again on Replay', async () => {
     const el = await open('cafe', 'tokyo');
@@ -81,8 +84,7 @@ describe('when Japanese can’t be spoken', () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(said).toHaveLength(1);
     const lines = [...el.querySelectorAll('.convo-line .jp')].map((x) => x.textContent);
-    expect(lines.length).toBeGreaterThan(1);
-    expect(lines[0]).toBe(said[0]);
+    expect(lines).toEqual(CONVERSATIONS.find((c) => c.id === 'greet')!.lines.map((l) => l.jp));
     [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Replay'))!.click();
     expect(said).toHaveLength(2);
   });
