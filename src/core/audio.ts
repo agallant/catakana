@@ -261,14 +261,16 @@ function speakOnDevice(text: string, pace: number, pitch?: number): Promise<Outc
       u.rate = pace;
       if (pitch !== undefined) u.pitch = pitch;
       u.voice = pickVoice();
-      u.onstart = () => { started = true; };
+      u.onstart = () => {
+        started = true;
+        // Some browsers never fire end; don't hang the UI (allow ~0.25s per character).
+        setTimeout(() => finish('said'), Math.max(4000, text.length * 250));
+      };
       u.onend = () => finish('said');
       u.onerror = (e) => finish(outcomeOf(e.error));
       window.speechSynthesis.speak(u);
       // Some voices are listed but silently never start.
       setTimeout(() => { if (!started) finish('broken'); }, 4000);
-      // Some browsers never fire end; don't hang the UI (allow ~0.25s per character).
-      setTimeout(() => finish('said'), Math.max(4500, text.length * 250));
     } catch {
       finish('broken');
     }

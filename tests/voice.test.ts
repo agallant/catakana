@@ -143,12 +143,17 @@ describe('speaking', () => {
   });
   it('switches when the device’s voice never starts, but not when it only never says that it ended', async () => {
     let starts = false;
-    const { audio, said, builtin, cancel } = await setUp('ja-JP', (u) => { if (starts) u.onstart(); });
+    const { audio, said, builtin, cancel } = await setUp('ja-JP', (u) => { if (starts) setTimeout(() => u.onstart(), 3500); });
     vi.useFakeTimers();
     try {
       starts = true;
       let line = audio.speak('ねこ');
-      await vi.advanceTimersByTimeAsync(5000);
+      const done = vi.fn();
+      void line.then(done);
+      // the time allowed for speaking counts from when it starts
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1000);
       expect(await line).toBe(true);
       expect(builtin).not.toHaveBeenCalled();
       starts = false;
