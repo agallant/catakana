@@ -108,6 +108,36 @@ describe('Spanish', () => {
     expect(whys.filter((w) => tr(w) === w)).toEqual([]);
   });
 
+  it('puts lesson text on the page with raw(), so it is never taken for a label', () => {
+    const LESSON = new Set(['en', 'meaning', 'options', 'choices', 'clue', 'facts', 'q']);
+    const found = ['src/ui', 'src/screens', 'src/games'].flatMap(files).flatMap((file) => {
+      const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+      const out: string[] = [];
+      const visit = (n: ts.Node, shown: boolean): void => {
+        if (ts.isCallExpression(n)) {
+          const name = n.expression.getText(source);
+          if (['h', 's', 'fill', 'say'].includes(name)) shown = true;
+          else if (shown && name === 'meaning') out.push(n.getText(source));
+          // text that is safe, or not shown by this call
+          else if (['raw', 'ruby', 'explain'].includes(name)) return;
+        }
+        // what a list is turned into is checked on its own; attributes can't be raw
+        if (ts.isFunctionLike(n) || ts.isObjectLiteralExpression(n)) shown = false;
+        if (ts.isConditionalExpression(n)) {
+          // what is only asked about is not shown
+          visit(n.whenTrue, shown);
+          visit(n.whenFalse, shown);
+          return;
+        }
+        if (shown && ts.isPropertyAccessExpression(n) && LESSON.has(n.name.text) && !ts.isPropertyAccessExpression(n.parent)) out.push(n.getText(source));
+        ts.forEachChild(n, (c) => visit(c, shown));
+      };
+      visit(source, false);
+      return out.map((x) => `${file}: ${x}`);
+    });
+    expect(found).toEqual([]);
+  });
+
   it('keeps names, meanings and what the player wrote as they are', () => {
     expect(tr('Summer · Lv 3')).toBe('Summer · Nv 3');
     expect(tr('Summer is asleep')).toBe('Summer está durmiendo');
