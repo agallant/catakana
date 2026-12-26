@@ -1,3 +1,4 @@
+import type { speak } from '../core/audio';
 import type { Store } from '../core/store';
 import type { Stop } from '../data/journey';
 import type { Script } from '../data/kana';
@@ -35,6 +36,8 @@ export interface GameContext {
   wide: Item[];
   /** Items first taught at this stop (preferred for drills). */
   focus: Item[];
+  /** Say Japanese aloud, unless the player has left the game (a delayed step can still be running). See core/audio. */
+  speak: typeof speak;
   /** Ends the session and shows results. */
   finish(summary: Summary): void;
   /** Leave without results. */

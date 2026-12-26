@@ -26,6 +26,8 @@ export interface Settings {
   musicVolume: number;
   speech: boolean;
   speechRate: number;
+  /** always use the app's own recorded voice, even when the device has a Japanese one */
+  builtinVoice: boolean;
   reduceMotion: boolean;
   /** larger text and buttons for anyone (Young learner mode turns this look on too) */
   bigText: boolean;
@@ -111,7 +113,7 @@ export function defaultSave(): SaveData {
     backup: { at: 0, later: 0 },
     skills: {},
     achievements: [],
-    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, reduceMotion: false, bigText: false, kid: false, dailyLimit: 0 },
+    settings: { furigana: 'always', romaji: true, sound: true, music: true, musicVolume: 0.5, speech: true, speechRate: 0.85, builtinVoice: false, reduceMotion: false, bigText: false, kid: false, dailyLimit: 0 },
     stats: { rounds: 0, correct: 0, wrong: 0, playMs: 0 },
     started: false,
   };

@@ -1,0 +1,7 @@
+The recordings in this folder were made with Open JTalk and HTS Voice "Mei".
+
+HTS Voice "Mei" - released by MMDAgent Project Team (http://www.mmdagent.jp/)
+Copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science
+Licensed under Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
+
+Changes: speech was synthesized from the voice, trimmed, levelled and compressed to MP3.

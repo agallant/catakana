@@ -1,5 +1,4 @@
 import { h, ruby } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
@@ -100,7 +99,7 @@ export const kitchenGame: GameDef = {
           sh.setLives(lives);
         }
         reveal.textContent = `${dish.word.reading} → ${answer}`;
-        void speak(answer);
+        void ctx.speak(answer);
         await sh.settle(ok, 900, dish.why);
         idx++;
         next();

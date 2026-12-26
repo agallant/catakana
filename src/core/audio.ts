@@ -1,13 +1,18 @@
-/** Sound effects synthesised with WebAudio (no asset downloads) + Japanese speech via speechSynthesis. */
+/** Sound effects synthesised with WebAudio (no asset downloads) + Japanese speech. */
+import { sayBuiltin, stopVoice, unlockVoice } from './builtin-voice';
+
 let ctx: AudioContext | null = null;
 let enabled = true;
 let speechOn = true;
 let rate = 0.85;
+let preferBuiltin = false;
 
-export function configureAudio(opts: { sound: boolean; speech: boolean; rate: number }): void {
+export function configureAudio(opts: { sound: boolean; speech: boolean; rate: number; builtinVoice: boolean }): void {
   enabled = opts.sound;
+  if (speechOn && !opts.speech) cancelSpeech();
   speechOn = opts.speech;
   rate = opts.rate;
+  preferBuiltin = opts.builtinVoice;
 }
 
 /** The shared AudioContext, created on first use. Music uses it too, whether or not sound effects are on. */
@@ -140,60 +145,145 @@ export const sfx = {
   },
 };
 
-export function speechSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+function synth(): SpeechSynthesis | null {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
 }
 
-let jaVoice: SpeechSynthesisVoice | null | undefined;
+let jaVoice: SpeechSynthesisVoice | null = null;
+/** the device lists a Japanese voice but failed to use it (some list voices they haven't downloaded) */
+let deviceVoiceBroken = false;
 
 function pickVoice(): SpeechSynthesisVoice | null {
-  if (jaVoice !== undefined && jaVoice !== null) return jaVoice;
-  const voices = window.speechSynthesis.getVoices();
-  const ja = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
+  if (jaVoice) return jaVoice;
+  const ja = (synth()?.getVoices() ?? []).filter((v) => v.lang.toLowerCase().startsWith('ja'));
   jaVoice = ja.find((v) => v.localService) ?? ja[0] ?? null;
   return jaVoice;
 }
 
-/** Whether a Japanese voice appears to be installed (voices may load async). */
-export function hasJapaneseVoice(): boolean {
-  if (!speechSupported()) return false;
-  return pickVoice() !== null;
+/** Whether the device has a Japanese voice of its own (voices may load a moment after the app does). */
+export function hasDeviceVoice(): boolean {
+  return pickVoice() !== null && !deviceVoiceBroken;
 }
 
-/** Speak Japanese text. Resolves when finished (or immediately if unsupported). */
-export function speak(text: string, opts: { rate?: number; pitch?: number } = {}): Promise<boolean> {
+/** Whether the app would speak with its built-in voice right now. */
+export function usesBuiltin(): boolean {
+  return preferBuiltin || !hasDeviceVoice();
+}
+
+/** Browsers may list their voices late; give them a moment before deciding there is no Japanese one. */
+let voicesReady: Promise<void> | null = null;
+function waitForVoices(): Promise<void> {
+  const s = synth();
+  if (!s || s.getVoices().length > 0) return Promise.resolve();
+  return (voicesReady ??= new Promise((resolve) => {
+    s.addEventListener?.('voiceschanged', () => resolve(), { once: true });
+    setTimeout(resolve, 1000);
+  }));
+}
+
+let utterance = 0;
+
+/** Stop talking, and drop anything still waiting to be said (a recording may be downloading). */
+export function cancelSpeech(): void {
+  utterance++;
+  synth()?.cancel?.();
+  stopVoice();
+}
+
+const failureListeners = new Set<() => void>();
+
+/** Called when something should have been said but couldn't be (not when speech is turned off). */
+export function onSpeechFailed(cb: () => void): void {
+  failureListeners.add(cb);
+}
+
+/**
+ * Speak Japanese text. Resolves when finished: true if it was said, false if it couldn't be. The app then shows a
+ * notice, unless the caller shows a message of its own (`quiet`).
+ */
+export async function speak(text: string, opts: { rate?: number; pitch?: number; quiet?: boolean } = {}): Promise<boolean> {
+  if (!speechOn) return false;
+  const failed = (): false => {
+    if (!opts.quiet) failureListeners.forEach((cb) => cb());
+    return false;
+  };
+  cancelSpeech();
+  const mine = utterance;
+  if (!preferBuiltin && !hasDeviceVoice()) await waitForVoices();
+  if (mine !== utterance) return true;
+  const pace = opts.rate ?? rate;
+  if (!usesBuiltin()) {
+    const outcome = await speakOnDevice(text, pace, opts.pitch);
+    if (outcome === 'said' || mine !== utterance) return true;
+    if (outcome === 'blocked') return failed();
+    if (outcome === 'broken') deviceVoiceBroken = true;
+    synth()?.cancel?.(); // it mustn't start after all, over the built-in voice
+  }
+  let started = false;
+  const ok = await sayBuiltin(text, pace, () => {
+    started = true;
+    speaking(true);
+  });
+  if (started) speaking(false);
+  if (mine !== utterance) return true;
+  // with neither voice working (offline, say), let the device's one try again next time
+  if (ok) return true;
+  deviceVoiceBroken = false;
+  return failed();
+}
+
+/**
+ * How an attempt with the device's voice ended. "broken" means that voice can't be used, "failed" that it
+ * couldn't say this one (some need a network), and "blocked" that no sound may play now, whichever voice speaks.
+ */
+type Outcome = 'said' | 'broken' | 'failed' | 'blocked';
+
+function outcomeOf(error: string): Outcome {
+  if (error === 'canceled' || error === 'interrupted') return 'said';
+  if (['not-allowed', 'audio-busy', 'audio-hardware'].includes(error)) return 'blocked';
+  return ['language-unavailable', 'voice-unavailable', 'synthesis-unavailable', 'synthesis-failed'].includes(error) ? 'broken' : 'failed';
+}
+
+function speakOnDevice(text: string, pace: number, pitch?: number): Promise<Outcome> {
   return new Promise((resolve) => {
-    if (!speechOn || !speechSupported()) return resolve(false);
     let done = false;
-    const finish = (ok: boolean): void => {
+    let started = false;
+    const finish = (outcome: Outcome): void => {
       if (done) return;
       done = true;
       speaking(false);
-      resolve(ok);
+      resolve(outcome);
     };
+    speaking(true);
     try {
-      const synth = window.speechSynthesis;
-      synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ja-JP';
-      u.rate = opts.rate ?? rate;
-      if (opts.pitch !== undefined) u.pitch = opts.pitch;
-      const v = pickVoice();
-      if (v) u.voice = v;
-      u.onend = () => finish(true);
-      u.onerror = () => finish(false);
-      speaking(true);
-      synth.speak(u);
-      // Some browsers never fire end; don't hang the UI (allow ~0.25s per character).
-      setTimeout(() => finish(true), Math.max(4000, text.length * 250));
+      u.rate = pace;
+      if (pitch !== undefined) u.pitch = pitch;
+      u.voice = pickVoice();
+      u.onstart = () => {
+        started = true;
+        // Some browsers never fire end; don't hang the UI (allow ~0.25s per character, at normal speed).
+        setTimeout(() => finish('said'), Math.max(4000, (text.length * 250) / pace));
+      };
+      u.onend = () => finish('said');
+      u.onerror = (e) => finish(outcomeOf(e.error));
+      window.speechSynthesis.speak(u);
+      // Some voices are listed but silently never start.
+      setTimeout(() => { if (!started) finish('broken'); }, 4000);
     } catch {
-      finish(false);
+      finish('broken');
     }
   });
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  window.speechSynthesis.addEventListener?.('voiceschanged', () => {
-    jaVoice = undefined;
+if (typeof window !== 'undefined') {
+  synth()?.addEventListener?.('voiceschanged', () => {
+    jaVoice = null;
+    deviceVoiceBroken = false; // a voice may have been installed: worth another try
   });
+  const unlock = (): void => {
+    if (speechOn && usesBuiltin()) unlockVoice();
+  };
+  for (const e of ['touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
 }

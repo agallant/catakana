@@ -1,5 +1,4 @@
 import { h, ruby } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, shell } from './common';
 import { shuffle } from '../core/srs';
@@ -50,7 +49,7 @@ export const storyGame: GameDef = {
       { class: 'story' },
       h('h2', null, `${story.emoji} ${story.title}`),
       story.text.map((p) => h('p', { class: 'story-p' }, ruby(p, mode))),
-      h('button', { class: 'btn ghost small', onClick: () => void speak(story.text.map(readingOf).join('。')) }, '🔊 Read aloud'),
+      h('button', { class: 'btn ghost small', onClick: () => void ctx.speak(story.text.map(readingOf).join('。')) }, '🔊 Read aloud'),
     );
     const qs = story.questions;
     const ask = (i: number): void => {

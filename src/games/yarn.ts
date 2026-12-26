@@ -1,5 +1,5 @@
 import { h } from '../ui/dom';
-import { sfx, speak } from '../core/audio';
+import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { recordAnswer, sessionItems, shell } from './common';
 import { spellingWhy } from '../core/explain';
@@ -75,7 +75,7 @@ export const yarnGame: GameDef = {
         if (!ok) {
           slots.replaceChildren(...target.map((t) => h('div', { class: 'slot jp filled right' }, t)));
         }
-        void speak(item.reading);
+        void ctx.speak(item.reading);
         await sh.settle(ok, 900, spellingWhy(item, answer.map((a) => a.t).join('')));
         idx++;
         void next();

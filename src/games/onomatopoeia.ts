@@ -1,5 +1,4 @@
 import { h, ruby } from '../ui/dom';
-import { hasJapaneseVoice, speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -47,8 +46,8 @@ export const onomatopoeiaGame: GameDef = {
     );
     if (!rounds.length) return ctx.quit();
     const mode = ctx.level === 1 ? 'always' : ctx.store.data.settings.furigana;
-    // level 2 is listening only when speech is on and the device can actually say the word
-    const earOnly = ctx.level === 2 && ctx.store.data.settings.speech && hasJapaneseVoice();
+    // level 2 is listening only when speech is on
+    const earOnly = ctx.level === 2 && ctx.store.data.settings.speech;
     let idx = 0;
     let correct = 0;
     let lives = startingLives(ctx.store.data.settings);
@@ -68,7 +67,7 @@ export const onomatopoeiaGame: GameDef = {
       const wordEl = h('div', { class: 'prompt-jp jp' }, earOnly ? '🔊 …' : o.word);
       // if the word could not be spoken after all, show it so the round stays answerable
       const play = (): void =>
-        void speak(o.word).then((spoke) => {
+        void ctx.speak(o.word).then((spoke) => {
           if (!spoke) wordEl.textContent = o.word;
         });
       const done = async (ok: boolean, b: HTMLElement, right: HTMLElement | undefined, picked: Ono | undefined): Promise<void> => {
@@ -86,7 +85,7 @@ export const onomatopoeiaGame: GameDef = {
           h('div', { class: 'jp' }, ruby(filled, 'always')),
           h('div', { class: 'muted' }, o.exEn),
         );
-        void speak(readingOf(filled));
+        void ctx.speak(readingOf(filled));
         await sh.settle(ok, 1800, `${o.word} is “${o.en}”.${picked ? ` ${picked.word} is “${picked.en}”.` : ''}`);
         idx++;
         next();

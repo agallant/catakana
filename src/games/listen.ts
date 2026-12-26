@@ -1,5 +1,4 @@
 import { fill, h, sleep } from '../ui/dom';
-import { speak, hasJapaneseVoice, speechSupported } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { distractors, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { itemWhy } from '../core/explain';
@@ -14,7 +13,7 @@ export const listenGame: GameDef = {
   blurb: 'Listen closely and pick what you heard.',
   kinds: ['kana', 'word'],
   skill: 'listening',
-  available: () => speechSupported(),
+  available: () => true,
   start(ctx: GameContext) {
     const sh = shell(ctx, 'Whisker Ears 👂');
     // kanji are skipped: many share a sound (日/火 = ひ)
@@ -25,10 +24,9 @@ export const listenGame: GameDef = {
     let lives = startingLives(ctx.store.data.settings);
     sh.setLives(lives);
 
-    const warn = !hasJapaneseVoice()
-      ? h('p', { class: 'note' }, '⚠️ No Japanese voice detected on this device. Install a Japanese text-to-speech voice in your system settings for audio.')
-      : null;
+    const warn = h('p', { class: 'note', role: 'status', hidden: true }, '⚠️ That couldn’t be played. Tap Play to try again. If this device has no Japanese voice, go online once to download the built-in one.');
 
+    let plays = 0;
     const next = async (): Promise<void> => {
       if (idx >= items.length || lives <= 0) {
         sh.destroy();
@@ -38,7 +36,13 @@ export const listenGame: GameDef = {
       const item = items[idx]!;
       const choices = shuffle([item, ...distractors(ctx, item, options - 1)]);
       let locked = false;
-      const play = (slow = false): void => void speak(item.reading, { rate: slow ? 0.55 : 0.85 });
+      const play = (slow = false): void => {
+        const mine = ++plays;
+        void ctx.speak(item.reading, { rate: slow ? 0.55 : 0.85, quiet: true }).then((spoke) => {
+          // an earlier attempt says nothing about the one playing now
+          if (mine === plays) warn.hidden = spoke || !ctx.store.data.settings.speech;
+        });
+      };
       const buttons = choices.map((c: Item) => {
         const b = h('button', { class: 'choice jp' }, c.text);
         b.addEventListener('click', () => {

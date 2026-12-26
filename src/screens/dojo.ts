@@ -8,6 +8,7 @@ import { phrasesThrough } from '../games/shadow';
 import { GAMES } from '../games';
 import { gameList } from '../ui/gamelist';
 import { speak } from '../core/audio';
+import { primaryReading } from '../data/kanji';
 import { dueIds } from '../core/review';
 import { mastery, isDue } from '../core/srs';
 import { LEVELS, STOPS } from '../data/journey';
@@ -55,7 +56,7 @@ export function dojoScreen(app: App, params: string[] = []): Screen {
             ks.map((k) => {
               const m = mastery(d.srs[`kj:${k.char}`]);
               const cell = h('button', { class: 'kcell', style: `--m:${m}`, 'aria-label': `${k.char} ${k.meaning}` }, h('span', { class: 'jp kc' }, k.char), h('span', { class: 'kr' }, k.meaning.split(' ')[0]!));
-              cell.addEventListener('click', () => void speak(k.kun[0]?.replace(/\(.*\)/, '') || k.on[0] || k.char));
+              cell.addEventListener('click', () => void speak(primaryReading(k) || k.char));
               return cell;
             }),
           )

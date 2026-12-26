@@ -1,5 +1,5 @@
 import { h, ruby } from '../ui/dom';
-import { sfx, speak } from '../core/audio';
+import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { recordAnswer, shell } from './common';
 import { pickItems, shuffle } from '../core/srs';
@@ -77,7 +77,7 @@ export const bentoGame: GameDef = {
         if (ok) correct++;
         box.classList.add(ok ? 'right' : 'wrong');
         reveal.replaceChildren(ruby(`{${w.kanji}|${w.reading}}`, 'always'));
-        void speak(w.reading);
+        void ctx.speak(w.reading);
         await sh.settle(ok, 1000, `${w.kanji} (${w.reading}) = ${target.map((c) => `${c} “${KANJI_BY_CHAR.get(c)?.meaning ?? ''}”`).join(' + ')}.`);
         idx++;
         next();

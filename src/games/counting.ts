@@ -1,5 +1,4 @@
 import { h } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { onEnter, recordAnswer, shell, startingLives } from './common';
 import { pickItems, sample, shuffle } from '../core/srs';
@@ -74,7 +73,7 @@ export const countingGame: GameDef = {
           sh.setLives(lives);
         }
         reveal.textContent = `${written(counter, n)} = ${accepted.join(' / ')}`;
-        void speak(main);
+        void ctx.speak(main);
         await sh.settle(ok, 1000, counterWhy(counter, n));
         idx++;
         next();
