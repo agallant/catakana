@@ -1,5 +1,4 @@
 import { h, sleep } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell } from './common';
 import { pickItems, shuffle } from '../core/srs';
@@ -103,7 +102,7 @@ export const shadowGame: GameDef = {
         const audio = h('audio', { src: myClip });
         mine.replaceChildren(
           h('button', { class: 'btn ghost', onClick: () => void audio.play() }, '▶️ Me'),
-          h('button', { class: 'btn ghost', onClick: () => void speak(p.kana) }, '🔊 Model'),
+          h('button', { class: 'btn ghost', onClick: () => void ctx.speak(p.kana) }, '🔊 Model'),
         );
         mine.after(selfRate);
       };
@@ -112,14 +111,14 @@ export const shadowGame: GameDef = {
         h(
           'div',
           { class: 'row' },
-          h('button', { class: 'btn ghost', onClick: () => void speak(p.kana) }, '🔊 Listen'),
-          h('button', { class: 'btn ghost', onClick: () => void speak(p.kana, { rate: 0.55 }) }, '🐢 Slow'),
+          h('button', { class: 'btn ghost', onClick: () => void ctx.speak(p.kana) }, '🔊 Listen'),
+          h('button', { class: 'btn ghost', onClick: () => void ctx.speak(p.kana, { rate: 0.55 }) }, '🐢 Slow'),
           h('button', { class: 'btn primary big-mic', onClick: () => void record(), 'aria-label': 'Record' }, '🎙️'),
         ),
         status,
         mine,
       );
-      await speak(p.kana);
+      await ctx.speak(p.kana);
     };
     sh.say('Listen, then repeat like a shadow!', 'think');
     void next();

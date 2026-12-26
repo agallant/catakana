@@ -1,5 +1,4 @@
 import { h } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { spellingWhy } from '../core/explain';
@@ -62,7 +61,7 @@ export const typingGame: GameDef = {
         }
         input.disabled = true;
         input.classList.add(ok ? 'right' : 'wrong');
-        void speak(item.reading);
+        void ctx.speak(item.reading);
         await sh.settle(ok, 800, spellingWhy(item, input.value.trim()));
         idx++;
         void next();
@@ -70,7 +69,7 @@ export const typingGame: GameDef = {
       onEnter(input, () => void submit());
       sh.body.replaceChildren(
         dictation
-          ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void speak(item.reading) }, '🔊 Listen'), h('div', { class: 'prompt-romaji' }, 'Type what you hear'))
+          ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void ctx.speak(item.reading) }, '🔊 Listen'), h('div', { class: 'prompt-romaji' }, 'Type what you hear'))
           : production
           ? h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? ''), h('div', { class: 'prompt-romaji' }, item.en ?? ''))
           : h('div', { class: 'prompt prompt-kana' }, h('div', { class: 'prompt-jp jp' }, item.text), item.en ? h('div', { class: 'prompt-romaji' }, `${item.emoji ?? ''} ${item.en}`) : null),
@@ -79,7 +78,7 @@ export const typingGame: GameDef = {
         h('button', { class: 'btn primary', onClick: () => void submit() }, 'Enter ⏎'),
       );
       input.focus();
-      if (dictation) void speak(item.reading);
+      if (dictation) void ctx.speak(item.reading);
     };
     sh.say(ctx.level === 3 ? 'Dictation: type what you hear!' : ctx.level === 2 ? 'Type the word for each picture!' : 'Type the romaji!', 'think');
     void next();

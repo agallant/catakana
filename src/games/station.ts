@@ -1,5 +1,4 @@
 import { h } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { recordAnswer, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -91,10 +90,10 @@ export const stationGame: GameDef = {
       sh.body.replaceChildren(
         h('div', { class: 'announce', role: 'note' }, listening ? '🔊 Listen to the announcement' : kanjiSign ? '🚃 A kanji sign! How do you read this station?' : '🚃 The train stops. Which station is it?'),
         sign,
-        h('button', { class: 'btn small ghost', onClick: () => void speak(announce) }, '🔊 Announcement'),
+        h('button', { class: 'btn small ghost', onClick: () => void ctx.speak(announce) }, '🔊 Announcement'),
         h('div', { class: 'choices one-col' }, buttons),
       );
-      if (listening) void speak(announce);
+      if (listening) void ctx.speak(announce);
     };
     sh.say(ctx.level === 3 ? 'Listen for the station name!' : 'Read the big sign!', 'think');
     void next();

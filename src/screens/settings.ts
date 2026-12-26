@@ -25,7 +25,9 @@ function voiceSection(app: App): { el: HTMLElement; dispose: () => void } {
   const draw = (): void => {
     if (shown === hasDeviceVoice()) return;
     shown = hasDeviceVoice();
-    el.replaceChildren(...voiceControls(app, shown, status));
+    const focused = el.contains(document.activeElement);
+    el.replaceChildren(...voiceControls(app, shown, status, draw));
+    if (focused) el.querySelector('button')?.focus();
   };
   draw();
   const voices = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
@@ -33,7 +35,7 @@ function voiceSection(app: App): { el: HTMLElement; dispose: () => void } {
   return { el, dispose: () => voices?.removeEventListener?.('voiceschanged', draw) };
 }
 
-function voiceControls(app: App, found: boolean, status: HTMLElement): HTMLElement[] {
+function voiceControls(app: App, found: boolean, status: HTMLElement, refresh: () => void): HTMLElement[] {
   const builtin = app.store.data.settings.builtinVoice;
   const choose = (on: boolean) => () => {
     app.store.update((s) => { s.settings.builtinVoice = on; });
@@ -44,6 +46,7 @@ function voiceControls(app: App, found: boolean, status: HTMLElement): HTMLEleme
     sfx.meow();
     status.textContent = '';
     if (!(await speak('こんにちは'))) status.textContent = app.store.data.settings.speech ? 'The voice could not be loaded. Are you online?' : 'Spoken Japanese is turned off above.';
+    refresh(); // the test may have shown that the device’s voice doesn’t work
   };
   const size = `${Math.round(allPackBytes() / 1e6)} MB`;
   const download = async (): Promise<void> => {

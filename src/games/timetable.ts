@@ -1,5 +1,4 @@
 import { h } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { onEnter, recordAnswer, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
@@ -135,7 +134,7 @@ export const timetableGame: GameDef = {
           sh.setLives(lives);
         }
         reveal.textContent = p.answers.join(' / ');
-        void speak(main);
+        void ctx.speak(main);
         await sh.settle(ok, 1000, p.why);
         idx++;
         next();

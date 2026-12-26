@@ -1,5 +1,4 @@
 import { h } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -74,7 +73,7 @@ export const roleplayGame: GameDef = {
         h('div', { class: 'convo-line npc' }, h('div', { class: 'convo-cat' }, catSvg(npcLook, 'happy', 40)), h('div', { class: 'convo-bubble' }, npcText, ctx.level === 1 ? h('small', null, turn.en) : null)),
       );
       // if it couldn't be said (speech off, or the built-in voice not downloaded yet), show the line so the turn stays answerable
-      if (isSpoken(turn.npc)) void speak(turn.npc, { pitch: 1.3, rate: ctx.level === 3 ? 0.95 : 0.8 }).then((spoke) => !spoke && (npcText.textContent = turn.npc));
+      if (isSpoken(turn.npc)) void ctx.speak(turn.npc, { pitch: 1.3, rate: ctx.level === 3 ? 0.95 : 0.8 }).then((spoke) => !spoke && (npcText.textContent = turn.npc));
       const why = h('div', { class: 'rp-why' }, ' ');
       const order = shuffle(turn.replies);
       let locked = false;
@@ -96,7 +95,7 @@ export const roleplayGame: GameDef = {
         why.replaceChildren(h('strong', null, ok ? '⭕ ' : '❌ '), r.why, ok ? '' : ` → ${right.jp}`);
         sh.say(ok ? 'Smooth, nya!' : 'Hmm, not quite…', ok ? 'happy' : 'think');
         log.appendChild(h('div', { class: 'convo-line me' }, h('div', { class: 'convo-cat' }, catSvg(ctx.store.data.look, ok ? 'happy' : 'sad', 40)), h('div', { class: 'convo-bubble' }, h('div', { class: 'jp' }, right.jp))));
-        if (isSpoken(right.jp)) await speak(right.jp, { pitch: 0.95, rate: 0.85 });
+        if (isSpoken(right.jp)) await ctx.speak(right.jp, { pitch: 0.95, rate: 0.85 });
         await sh.settle(ok, 900);
         idx++;
         void next();

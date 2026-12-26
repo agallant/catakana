@@ -1,5 +1,5 @@
 import { h, sleep } from '../ui/dom';
-import { sfx, speak } from '../core/audio';
+import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, meaning, shell, sessionItems } from './common';
 import { itemWhy } from '../core/explain';
@@ -62,7 +62,7 @@ export const pairsGame: GameDef = {
         sfx.tap();
         if (card.face === 'jp') {
           const it = items.find((i) => i.id === card.pairId);
-          if (it) void speak(it.reading);
+          if (it) void ctx.speak(it.reading);
         }
         if (!first) {
           first = { el, card };

@@ -5,7 +5,7 @@ import { GAME_BY_ID } from '../games';
 import type { GameContext, Item, Level, Summary } from '../games/types';
 import { focusForStop, poolForStop, withKnownKanji } from '../core/items';
 import { catSvg } from '../ui/cat';
-import { sfx } from '../core/audio';
+import { sfx, speak } from '../core/audio';
 import { collectCat } from '../core/cats';
 import { romajiHints } from '../core/romaji';
 import { track } from '../core/progress';
@@ -48,6 +48,7 @@ export function playScreen(app: App, params: string[]): Screen {
   const wide = kanjify(poolForStop(stopIndex));
   const pool = onlyKnown(wide);
   const started = Date.now();
+  let left = false;
 
   const ctx: GameContext = {
     root,
@@ -59,6 +60,7 @@ export function playScreen(app: App, params: string[]): Screen {
     pool,
     wide,
     focus: review ? pool : onlyKnown(kanjify(focusForStop(stopIndex))),
+    speak: (text, opts) => (left ? Promise.resolve(true) : speak(text, opts)),
     quit: () => app.go(home),
     finish(summary) {
       // a game's delayed callback can land after the player quit: no results or rewards then
@@ -111,5 +113,5 @@ export function playScreen(app: App, params: string[]): Screen {
   } else {
     game.start(ctx);
   }
-  return { el: root };
+  return { el: root, dispose: () => { left = true; } };
 }

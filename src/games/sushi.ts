@@ -1,5 +1,5 @@
 import { h } from '../ui/dom';
-import { sfx, speak } from '../core/audio';
+import { sfx } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { distractors, displayPrompt, meaning, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { itemWhy } from '../core/explain';
@@ -42,7 +42,7 @@ export const sushiGame: GameDef = {
       const prompt = reverse
         ? h('div', { class: 'prompt prompt-kana' }, h('div', { class: item.kind === 'kana' ? 'prompt-jp' : 'prompt-emoji' }, item.kind === 'kana' ? item.romaji : item.emoji ?? ''), item.kind === 'kana' ? null : h('div', { class: 'prompt-romaji' }, item.en ?? ''))
         : displayPrompt(item, { romaji: ctx.hints && item.kind === 'word', furigana: ctx.store.data.settings.furigana });
-      const listen = h('button', { class: 'btn small ghost', onClick: () => void speak(item.reading), 'aria-label': 'Hear it' }, '🔊');
+      const listen = h('button', { class: 'btn small ghost', onClick: () => void ctx.speak(item.reading), 'aria-label': 'Hear it' }, '🔊');
 
       let locked = false;
       const plates = choices.map((c) => {
@@ -65,7 +65,7 @@ export const sushiGame: GameDef = {
             lives--;
             sh.setLives(lives);
           }
-          void speak(item.reading);
+          void ctx.speak(item.reading);
           void sh.settle(ok, 650, itemWhy(item, c)).then(() => {
             idx++;
             void next();

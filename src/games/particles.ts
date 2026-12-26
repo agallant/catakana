@@ -1,5 +1,4 @@
 import { h, ruby } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle, type SrsRecord } from '../core/srs';
@@ -86,7 +85,7 @@ export const particlesGame: GameDef = {
             // after a miss the cat says why instead
             ok || alsoNote ? h('div', { class: 'muted' }, `${ok ? p.why : ''}${alsoNote}`) : '',
           );
-          void speak(readingOf(filled));
+          void ctx.speak(readingOf(filled));
           await sh.settle(ok, 1600, p.why);
           idx++;
           next();

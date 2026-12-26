@@ -1,5 +1,5 @@
 import { h, sleep } from '../ui/dom';
-import { sfx, speak } from '../core/audio';
+import { sfx } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { sessionItems, shell } from './common';
 import { loadStrokes } from '../core/strokes';
@@ -76,7 +76,7 @@ export const traceGame: GameDef = {
               if (ok) correct++;
               sh.flash(ok);
               sh.say(ok ? 'Beautiful brushwork!' : 'Finished — keep practicing the order!', ok ? 'happy' : 'sad');
-              void speak(item.reading);
+              void ctx.speak(item.reading);
               await sleep(1100);
               idx++;
               next();
@@ -85,7 +85,7 @@ export const traceGame: GameDef = {
           pad.replaceChildren(current.el);
         };
         sh.body.replaceChildren(
-          h('div', { class: 'prompt-row' }, promptFor(item, ctx.hints), h('button', { class: 'btn small ghost', onClick: () => void speak(item.reading), 'aria-label': 'Hear it' }, '🔊')),
+          h('div', { class: 'prompt-row' }, promptFor(item, ctx.hints), h('button', { class: 'btn small ghost', onClick: () => void ctx.speak(item.reading), 'aria-label': 'Hear it' }, '🔊')),
           word,
           pad,
           h(

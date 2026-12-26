@@ -1,5 +1,5 @@
 import { h } from '../ui/dom';
-import { sfx, speak } from '../core/audio';
+import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, shell } from './common';
 import { orderWhy } from '../core/explain';
@@ -82,7 +82,7 @@ export const trainGame: GameDef = {
         sh.say(ok ? 'All aboard! 🚃' : 'The cars got mixed up!', ok ? 'happy' : 'sad');
         track.classList.add(ok ? 'right' : 'wrong', 'go');
         if (!ok) answer.textContent = `✔ ${sen.chunks.join(' ')}`;
-        await speak(full);
+        await ctx.speak(full);
         await sh.settle(ok, 400, orderWhy(sen.chunks, placed.map((p) => p.t)));
         idx++;
         next();
@@ -90,7 +90,7 @@ export const trainGame: GameDef = {
       const answer = h('div', { class: 'hint jp' });
       sh.body.replaceChildren(
         listening
-          ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void speak(full) }, '🔊 Listen'), h('div', { class: 'prompt-romaji' }, 'Build what you hear'))
+          ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void ctx.speak(full) }, '🔊 Listen'), h('div', { class: 'prompt-romaji' }, 'Build what you hear'))
           : h('div', { class: 'prompt' }, h('div', { class: 'prompt-romaji big-en' }, sen.en)),
         track,
         answer,
@@ -98,7 +98,7 @@ export const trainGame: GameDef = {
         h('button', { class: 'btn ghost small', onClick: () => { if (!locked) { placed.length = 0; draw(); } } }, '↺ Uncouple'),
       );
       draw();
-      if (listening) void speak(full);
+      if (listening) void ctx.speak(full);
     };
     sh.say('Build the sentence, verb goes last!', 'think');
     next();

@@ -1,5 +1,4 @@
 import { h, sleep } from '../ui/dom';
-import { speak } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell } from './common';
 import { shuffle } from '../core/srs';
@@ -59,7 +58,7 @@ export const cafeGame: GameDef = {
             h('div', { class: 'convo-bubble' }, showJa ? h('div', { class: 'jp' }, line.jp) : h('div', null, '🔊 …'), showEn ? h('small', null, line.en) : null),
           );
           chat.appendChild(bubble);
-          const spoke = await speak(line.jp, { pitch: line.who === 'npc' ? 1.35 : 0.95, rate: ctx.level === 3 ? 0.95 : 0.8 });
+          const spoke = await ctx.speak(line.jp, { pitch: line.who === 'npc' ? 1.35 : 0.95, rate: ctx.level === 3 ? 0.95 : 0.8 });
           // no voice available: show the line so the round is still answerable
           if (!spoke && !showJa) bubble.querySelector('.convo-bubble')?.replaceChildren(h('div', { class: 'jp' }, line.jp));
           if (ended) break;
