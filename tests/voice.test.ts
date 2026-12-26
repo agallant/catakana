@@ -171,6 +171,21 @@ describe('speaking', () => {
       vi.useRealTimers();
     }
   });
+  it('allows slow speech more time', async () => {
+    const { audio } = await setUp('ja-JP', (u) => u.onstart());
+    vi.useFakeTimers();
+    try {
+      const done = vi.fn();
+      const line = audio.speak('ね'.repeat(20), { rate: 0.5 }).then(done);
+      await vi.advanceTimersByTimeAsync(9900);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      await line;
+      expect(done).toHaveBeenCalledWith(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('reports it when the browser allows no sound', async () => {
     const { audio, builtin } = await setUp('ja-JP', (u) => u.onerror({ error: 'not-allowed' }));
     expect(await audio.speak('ねこ')).toBe(false);

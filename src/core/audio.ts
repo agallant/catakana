@@ -263,8 +263,8 @@ function speakOnDevice(text: string, pace: number, pitch?: number): Promise<Outc
       u.voice = pickVoice();
       u.onstart = () => {
         started = true;
-        // Some browsers never fire end; don't hang the UI (allow ~0.25s per character).
-        setTimeout(() => finish('said'), Math.max(4000, text.length * 250));
+        // Some browsers never fire end; don't hang the UI (allow ~0.25s per character, at normal speed).
+        setTimeout(() => finish('said'), Math.max(4000, (text.length * 250) / pace));
       };
       u.onend = () => finish('said');
       u.onerror = (e) => finish(outcomeOf(e.error));
