@@ -1,4 +1,4 @@
-import { h, sleep } from '../ui/dom';
+import { h, raw, sleep } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell } from './common';
 import { shuffle } from '../core/srs';
@@ -57,7 +57,7 @@ export const cafeGame: GameDef = {
             'div',
             { class: `convo-line ${line.who}` },
             h('div', { class: 'convo-cat' }, catSvg(line.who === 'me' ? me : npcLook, 'happy', 40)),
-            h('div', { class: 'convo-bubble' }, showJa ? h('div', { class: 'jp' }, line.jp) : h('div', null, '🔊 …'), showEn ? h('small', null, line.en) : null),
+            h('div', { class: 'convo-bubble' }, showJa ? h('div', { class: 'jp' }, line.jp) : h('div', null, '🔊 …'), showEn ? h('small', null, raw(line.en)) : null),
           );
           chat.appendChild(bubble);
           const spoke: boolean = !silent && await ctx.speak(line.jp, { pitch: line.who === 'npc' ? 1.35 : 0.95, rate: ctx.level === 3 ? 0.95 : 0.8 });
@@ -72,7 +72,7 @@ export const cafeGame: GameDef = {
       const order = shuffle(conv.options.map((text, k) => ({ text, k })));
       let locked = false;
       const buttons = order.map((o) => {
-        const b = h('button', { class: 'choice text' }, o.text);
+        const b = h('button', { class: 'choice text' }, raw(o.text));
         b.addEventListener('click', async () => {
           if (locked) return;
           locked = true;
@@ -86,7 +86,7 @@ export const cafeGame: GameDef = {
           sh.flash(ok);
           sh.say(ok ? 'You understood!' : 'Listen again next time!', ok ? 'happy' : 'sad');
           // reveal the transcript after answering
-          chat.replaceChildren(...conv.lines.map((l) => h('div', { class: `convo-line ${l.who}` }, h('div', { class: 'convo-bubble' }, h('div', { class: 'jp' }, l.jp), h('small', null, l.en)))));
+          chat.replaceChildren(...conv.lines.map((l) => h('div', { class: `convo-line ${l.who}` }, h('div', { class: 'convo-bubble' }, h('div', { class: 'jp' }, l.jp), h('small', null, raw(l.en))))));
           await sh.settle(ok, 1400, `The answer is “${conv.options[conv.answer]}”. Read the conversation above to find it.`);
           idx++;
           void next();
@@ -95,10 +95,10 @@ export const cafeGame: GameDef = {
       });
       qBox.replaceChildren(...buttons);
       sh.body.replaceChildren(
-        h('div', { class: 'prompt' }, h('div', { class: 'prompt-romaji' }, `☕ ${conv.title}`)),
+        h('div', { class: 'prompt' }, h('div', { class: 'prompt-romaji' }, raw(`☕ ${conv.title}`))),
         chat,
         h('button', { class: 'btn ghost small', onClick: () => void play() }, '🔊 Replay'),
-        h('div', { class: 'big-en' }, conv.q),
+        h('div', { class: 'big-en' }, raw(conv.q)),
         qBox,
       );
       await play();

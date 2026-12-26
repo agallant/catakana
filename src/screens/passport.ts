@@ -19,7 +19,7 @@ interface Badge {
 function shelf(title: string, badges: Badge[], empty: string): HTMLElement[] {
   const got = badges.filter((b) => b.got).length;
   return [
-    h('h3', null, `${title} (${got}/${badges.length})`),
+    h('h3', null, title, ` (${got}/${badges.length})`),
     badges.length
       ? h(
           'div',

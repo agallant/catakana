@@ -1,5 +1,6 @@
+import { tr } from '../i18n';
 import type { App, Screen } from '../ui/app';
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { STOP_BY_ID, STOPS, TRANSPORT_EMOJI } from '../data/journey';
 import { catSvg } from '../ui/cat';
 import { sfx, speak } from '../core/audio';
@@ -30,10 +31,10 @@ export function travelScreen(app: App, params: string[]): Screen {
     h(
       'div',
       { class: 'travel-card' },
-      h('h2', null, `${VERB[stop.transport]}…`),
-      h('p', null, `${from} → ${stop.name} ${stop.emoji}`),
+      h('h2', null, VERB[stop.transport], '…'),
+      h('p', null, `${tr(from)} → ${stop.name} ${stop.emoji}`),
       h('p', { class: 'jp lead' }, `${stop.jp}（${stop.reading}）`),
-      h('div', { class: 'fact' }, h('strong', null, 'Did you know? '), fact),
+      h('div', { class: 'fact' }, h('strong', null, 'Did you know? '), raw(fact)),
       h('div', { class: 'announce jp' }, `まもなく、${stop.reading}です。`),
       h('p', { class: 'small' }, `“We will soon arrive at ${stop.name}.” — listen for “mamonaku” (soon) on real trains!`),
       h('div', { class: 'row' }, h('button', { class: 'btn ghost', onClick: () => void speak(`まもなく、${stop.reading}です。`) }, '🔊 Announcement'), h('button', { class: 'btn primary big', onClick: arrive }, `Arrive in ${stop.name} 🐾`)),

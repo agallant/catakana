@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { h } from './dom';
 import { getPref, setPref } from '../core/prefs';
 import type { GameDef } from '../games/types';
@@ -48,7 +49,7 @@ export function gameList(games: GameDef[], card: (g: GameDef) => HTMLElement): H
               draw();
             },
           },
-          `${s.label} ${n}`,
+          `${tr(s.label)} ${n}`,
         );
       }),
     );

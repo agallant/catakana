@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { fill, h } from '../ui/dom';
+import { fill, h, raw } from '../ui/dom';
 import { catSvg } from '../ui/cat';
 import { gateForm } from '../ui/gate';
 import { backupButton, backupCard } from '../ui/backup';
@@ -37,7 +37,7 @@ function playerCard(app: App, id: string, d: SaveData, redraw: () => void): HTML
   return h(
     'section',
     { class: 'level-card' },
-    h('h3', null, `🐱 ${d.name}`),
+    h('h3', null, raw(`🐱 ${d.name}`)),
     h('p', { class: 'small' }, `${d.level} · ${d.stats.rounds} rounds and ${d.stats.correct} right answers so far`),
     h('p', null, h('strong', null, minutes(total)), ' in the last 7 days (minutes per day below)'),
     weekChart(days),

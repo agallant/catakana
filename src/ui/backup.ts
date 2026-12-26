@@ -1,4 +1,5 @@
 import type { App } from './app';
+import { tr } from '../i18n';
 import { fill, h } from './dom';
 import { backedUp, remindLater } from '../core/playtime';
 
@@ -6,7 +7,7 @@ import { backedUp, remindLater } from '../core/playtime';
 function exportSave(app: App, everyone: boolean): boolean {
   const json = everyone ? app.store.exportAllJson() : app.store.exportJson();
   if (json === null) {
-    alert('Some progress on this device could not be read, so no backup was made.');
+    alert(tr('Some progress on this device could not be read, so no backup was made.'));
     return false;
   }
   const blob = new Blob([json], { type: 'application/json' });

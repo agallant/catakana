@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { recordAnswer, sessionItems, shell } from './common';
@@ -82,7 +82,7 @@ export const yarnGame: GameDef = {
       };
 
       sh.body.replaceChildren(
-        h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? '❓'), h('div', { class: 'prompt-romaji' }, item.en ?? ''), ctx.level === 1 && ctx.hints ? h('div', { class: 'prompt-romaji' }, item.romaji) : null),
+        h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? '❓'), h('div', { class: 'prompt-romaji' }, raw(item.en ?? '')), ctx.level === 1 && ctx.hints ? h('div', { class: 'prompt-romaji' }, item.romaji) : null),
         slots,
         tray,
         h('button', { class: 'btn ghost small', onClick: () => { answer.length = 0; draw(); } }, '↺ Reset'),

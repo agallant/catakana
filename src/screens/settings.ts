@@ -1,10 +1,11 @@
 import type { App, Screen } from '../ui/app';
-import { h } from '../ui/dom';
+import { h, raw, say } from '../ui/dom';
 import { hasDeviceVoice, speak, sfx } from '../core/audio';
 import { allPackBytes, prepareVoice } from '../core/builtin-voice';
 import { LEVELS } from '../data/journey';
 import { Store, type FuriganaMode } from '../core/store';
 import { applyKidPreset, checkGate, makeGate } from '../core/kid';
+import { LANGUAGES, language, setLanguage, tr, type Language } from '../i18n';
 import { backupButton } from '../ui/backup';
 import { backedUp } from '../core/playtime';
 import { BUILD_LABEL, BUILD_SHA } from '../core/build';
@@ -13,7 +14,30 @@ import { BUILD_LABEL, BUILD_SHA } from '../core/build';
 function grownUp(app: App): boolean {
   if (!app.store.data.settings.kid) return true;
   const g = makeGate();
-  return checkGate(g, prompt(g.question));
+  return checkGate(g, prompt(tr(g.question)));
+}
+
+/** The language of menus and instructions. */
+function languageSection(app: App): HTMLElement {
+  const status = h('small', { role: 'status' });
+  const choose = async (lang: Language): Promise<void> => {
+    const player = app.store.playerId;
+    const ok = await setLanguage(lang);
+    // another language was chosen, or another player took over, while this one was loading
+    if (ok === null || app.store.playerId !== player) return;
+    if (!ok) return say(status, 'That language could not be loaded. Are you online?');
+    app.store.update((s) => { s.settings.language = lang; });
+    app.render();
+  };
+  const chips = Object.entries(LANGUAGES).map(([id, name]) => h('button', { class: `chip ${id === language() ? 'on' : ''}`, lang: id, 'aria-pressed': String(id === language()), onClick: () => void choose(id as Language) }, name));
+  return h(
+    'div',
+    { class: 'setting col' },
+    h('span', null, 'Language'),
+    h('div', { class: 'chips' }, chips),
+    language() === 'en' ? null : h('small', null, 'For menus and instructions. Word meanings, stories and grammar notes are in English for now.'),
+    status,
+  );
 }
 
 /** Which Japanese voice speaks, with a test and a way to have the built-in one ready for a trip. */
@@ -44,19 +68,19 @@ function voiceControls(app: App, found: boolean, status: HTMLElement, refresh: (
   const chip = (label: string, on: boolean, value: boolean): HTMLElement => h('button', { class: `chip ${on ? 'on' : ''}`, 'aria-pressed': String(on), onClick: choose(value) }, label);
   const test = async (): Promise<void> => {
     sfx.meow();
-    status.textContent = '';
-    if (!(await speak('こんにちは', { quiet: true }))) status.textContent = app.store.data.settings.speech ? 'The voice could not be loaded. Are you online?' : 'Spoken Japanese is turned off above.';
+    say(status, '');
+    if (!(await speak('こんにちは', { quiet: true }))) say(status, app.store.data.settings.speech ? 'The voice could not be loaded. Are you online?' : 'Spoken Japanese is turned off above.');
     refresh(); // the test may have shown that the device’s voice doesn’t work
   };
   const size = `${Math.round(allPackBytes() / 1e6)} MB`;
   const download = async (): Promise<void> => {
     let done = 0;
     for (const level of LEVELS) {
-      status.textContent = `Downloading… ${done} of ${LEVELS.length} levels`;
-      if (!(await prepareVoice(level))) return void (status.textContent = 'The download stopped. Check the connection and the free space, then try again.');
+      say(status, `Downloading… ${done} of ${LEVELS.length} levels`);
+      if (!(await prepareVoice(level))) return void (say(status, 'The download stopped. Check the connection and the free space, then try again.'));
       done++;
     }
-    status.textContent = 'All the voice files are on this device ✔';
+    say(status, 'All the voice files are on this device ✔');
   };
   return [
     h('span', null, 'Japanese voice'),
@@ -111,6 +135,7 @@ export function settingsScreen(app: App): Screen {
     ),
     h('label', { class: 'setting' }, h('span', null, 'Voice speed'), h('input', { type: 'range', min: '0.5', max: '1.2', step: '0.05', value: d.settings.speechRate, onChange: (e: Event) => app.store.update((s) => { s.settings.speechRate = Number((e.target as HTMLInputElement).value); }) })),
     h('div', { class: 'setting col' }, h('span', null, 'Furigana (reading aids over kanji)'), h('div', { class: 'chips' }, furi)),
+    languageSection(app),
     voice.el,
     h(
       'div',
@@ -135,7 +160,7 @@ export function settingsScreen(app: App): Screen {
         importButton(app),
       ),
     ),
-    h('button', { class: 'btn danger', onClick: () => { if (grownUp(app) && confirm(`Erase ${app.store.data.name}’s progress? Other players on this device are not affected.`)) { app.store.reset(); app.go('welcome'); } } }, 'Erase progress'),
+    h('button', { class: 'btn danger', onClick: () => { if (grownUp(app) && confirm(tr(`Erase ${app.store.data.name}’s progress? Other players on this device are not affected.`))) { app.store.reset(); app.go('welcome'); } } }, 'Erase progress'),
     h('p', { class: 'hint' }, 'Catakana · works offline · made with 🐾'),
     h('p', { class: 'hint' }, 'Built-in voice: HTS Voice “Mei” © 2009–2013 Nagoya Institute of Technology, ', h('a', { href: 'https://creativecommons.org/licenses/by/3.0/', target: '_blank', rel: 'noopener' }, 'CC BY 3.0'), '.'),
     h('p', { class: 'hint' }, `Build ${BUILD_LABEL} · ${BUILD_SHA}`),
@@ -152,7 +177,7 @@ function playersSection(app: App): HTMLElement {
     h(
       'div',
       { class: 'row' },
-      h('span', null, `🐱 ${p.name}${p.active ? ' ✔' : ''}`),
+      h('span', null, raw(`🐱 ${p.name}${p.active ? ' ✔' : ''}`)),
       p.active
         ? null
         : h('button', { class: 'btn ghost small', onClick: () => { store.switchPlayer(p.id); app.go(store.data.started ? 'map' : 'welcome'); } }, 'Play as'),
@@ -167,13 +192,13 @@ function playersSection(app: App): HTMLElement {
     h('strong', null, 'Players'),
     h('small', null, 'Everyone on this device gets their own cat and progress. Backups and erasing apply to the cat who is playing now.'),
     ...rows,
-    h('button', { class: 'btn ghost small', onClick: () => { if (!grownUp(app)) return; if (store.addPlayer()) app.go('welcome'); else alert('This device already has the most players it can hold.'); } }, '➕ Add a player'),
+    h('button', { class: 'btn ghost small', onClick: () => { if (!grownUp(app)) return; if (store.addPlayer()) app.go('welcome'); else alert(tr('This device already has the most players it can hold.')); } }, '➕ Add a player'),
   );
 }
 
 function removePlayer(app: App, id: string, name: string, active: boolean): void {
   if (!grownUp(app)) return;
-  if (!confirm(`Remove ${name} and all of their progress? This cannot be undone.`)) return;
+  if (!confirm(tr(`Remove ${name} and all of their progress? This cannot be undone.`))) return;
   if (!app.store.removePlayer(id)) return;
   if (active) app.go(app.store.data.started ? 'map' : 'welcome');
   else app.render();
@@ -187,20 +212,20 @@ async function importSave(app: App, e: Event): Promise<void> {
   if (!file || !grownUp(app)) return;
   const text = await file.text();
   if (Store.isAllBackup(text)) {
-    if (!confirm('Add the players in this backup to this device? Nobody already here is changed.')) return;
+    if (!confirm(tr('Add the players in this backup to this device? Nobody already here is changed.'))) return;
     const n = app.store.importAllJson(text);
     if (n > 0) {
-      alert(`Added ${n} player${n === 1 ? '' : 's'}.`);
+      alert(tr(`Added ${n} player${n === 1 ? '' : 's'}.`));
       app.render();
-    } else alert('Nothing was added. The file may not be a Catakana backup, this device may already have the most players it can hold, or it may be out of space.');
+    } else alert(tr('Nothing was added. The file may not be a Catakana backup, this device may already have the most players it can hold, or it may be out of space.'));
     return;
   }
-  if (!confirm('Replace the progress on this device with this backup?')) return;
+  if (!confirm(tr('Replace the progress on this device with this backup?'))) return;
   if (app.store.importJson(text)) {
     app.store.update(backedUp);
     app.go('map');
   }
-  else alert('That file is not a Catakana backup.');
+  else alert(tr('That file is not a Catakana backup.'));
 }
 
 /** A real (keyboard-focusable) button that opens a hidden file picker. */

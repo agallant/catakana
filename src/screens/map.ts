@@ -1,8 +1,9 @@
+import { explain } from '../i18n';
 import { dueIds } from '../core/review';
 import { backupDue } from '../core/playtime';
 import { backupCard } from '../ui/backup';
 import type { App, Screen } from '../ui/app';
-import { h, ruby, s } from '../ui/dom';
+import { h, ruby, s, say } from '../ui/dom';
 import { LEVELS, LEVEL_BLURB, STOPS, TRANSPORT_EMOJI } from '../data/journey';
 import { levelDone, nextLevel, unitIndexFor, unitTitle, unitsOf } from '../core/curriculum';
 import { sfx } from '../core/audio';
@@ -107,7 +108,7 @@ export function mapScreen(app: App): Screen {
         'div',
         { class: `quest ${p >= q.goal ? 'done' : ''}` },
         h('span', { class: 'quest-emoji' }, p >= q.goal ? '✅' : q.emoji),
-        h('div', { class: 'quest-main' }, `${q.label} · ${p}/${q.goal}`, h('div', { class: 'quest-bar' }, h('div', { class: 'quest-fill', style: `width:${(p / q.goal) * 100}%` }))),
+        h('div', { class: 'quest-main' }, q.label, ` · ${p}/${q.goal}`, h('div', { class: 'quest-bar' }, h('div', { class: 'quest-fill', style: `width:${(p / q.goal) * 100}%` }))),
         h('small', null, `🐟${q.fish}`),
       );
     }),
@@ -124,7 +125,7 @@ export function mapScreen(app: App): Screen {
     h(
       'div',
       null,
-      h('h3', null, event ? event.name : `${season.name} in Japan`, ' ', h('span', { class: 'jp small' }, ruby(event?.jp ?? season.jp, d.settings.furigana))),
+      h('h3', null, event ? event.name : explain(`${season.name} in Japan`), ' ', h('span', { class: 'jp small' }, ruby(event?.jp ?? season.jp, d.settings.furigana))),
       h('p', null, event?.about ?? season.about),
       event ? h('button', { class: 'btn small', onClick: () => { setPref('shop', 'seasonal'); app.go('shop'); } }, `${event.treat.emoji} Seasonal treat at the market · until ${eventEnd(event)}`) : null,
     ),
@@ -176,7 +177,7 @@ function musicButton(app: App): HTMLElement {
   const btn = h('button', { class: 'btn ghost small', 'aria-pressed': String(app.store.data.settings.music), onClick: () => {
     const on = !app.store.data.settings.music;
     app.store.update((s) => { s.settings.music = on; });
-    btn.textContent = label(on);
+    say(btn, label(on));
     btn.setAttribute('aria-pressed', String(on));
   } }, label(app.store.data.settings.music));
   return btn;

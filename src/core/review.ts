@@ -1,3 +1,4 @@
+import { explain } from '../i18n';
 import { ALL_KANA, KANA_BY_ID, toHiragana } from '../data/kana';
 import { ALL_WORDS, WORD_BY_ID, type Word } from '../data/vocab';
 import { KANJI, KANJI_BY_CHAR, primaryReading, type Kanji } from '../data/kanji';
@@ -71,7 +72,7 @@ function kana(id: string, rng: Rng): Draft | null {
   const k = KANA_BY_ID.get(id);
   if (!k) return null;
   const pool = shuffle(ALL_KANA.filter((o) => o.script === k.script), rng);
-  return { ask: 'How is this read?', prompt: k.char, right: k.romaji, wrong: others(k.romaji, pool.map((o) => o.romaji)), jp: false, why: `${k.char} is “${k.romaji}”.`, say: k.char };
+  return { ask: 'How is this read?', prompt: k.char, right: k.romaji, wrong: others(k.romaji, pool.map((o) => o.romaji)), jp: false, why: explain(`${k.char} is “${k.romaji}”.`), say: k.char };
 }
 
 /** Do two words overlap in meaning, or look the same (はな: flower, nose)? Then one can't be a wrong answer for the other. */
@@ -87,7 +88,7 @@ function word(id: string, rng: Rng, known: ReadonlySet<string>): Draft | null {
   const pool = shuffle(ALL_WORDS.filter((o) => o.tier === w.tier && !clash(o, w)), rng);
   const { text } = withKnownKanji(wordItem(w), known);
   const prompt = text === w.reading ? text : `{${text}|${w.reading}}`;
-  return { ask: 'What does this mean?', prompt, right: w.en, wrong: others(w.en, pool.map((o) => o.en)), jp: false, why: `${text}${text === w.reading ? '' : ` (${w.reading})`} means “${w.en}”.`, say: w.reading };
+  return { ask: 'What does this mean?', prompt, right: w.en, wrong: others(w.en, pool.map((o) => o.en)), jp: false, why: explain(`${text}${text === w.reading ? '' : ` (${w.reading})`} means “${w.en}”.`), say: w.reading };
 }
 
 const kanjiReadings = (k: Kanji): string[] => [primaryReading(k), ...k.kun.map((r) => r.replace(/\(.*\)/, '')), ...k.on.map(toHiragana)].filter(Boolean);
@@ -98,7 +99,7 @@ function kanji(char: string, rng: Rng): Draft | null {
   const tier = STOP_BY_ID.get(k.stop)?.tier;
   const pool = shuffle(KANJI.filter((o) => o !== k && STOP_BY_ID.get(o.stop)?.tier === tier), rng);
   const reading = primaryReading(k);
-  const why = `${k.char} is read ${reading} and means “${k.meaning}”.`;
+  const why = explain(`${k.char} is read ${reading} and means “${k.meaning}”.`);
   if (rng() < 0.5) return { ask: 'What does this kanji mean?', prompt: k.char, right: k.meaning, wrong: others(k.meaning, pool.map((o) => o.meaning).filter((m) => !sameGloss(m, k.meaning))), jp: false, why, say: reading };
   const own = kanjiReadings(k);
   return { ask: 'How is this kanji read?', prompt: k.char, clue: k.meaning, right: reading, wrong: others(reading, pool.map(primaryReading).filter((r) => !own.includes(r))), jp: true, why, say: reading };
@@ -109,7 +110,7 @@ function bento(id: string, rng: Rng): Draft | null {
   const w = WORD_BY_ID.get(id);
   if (!w?.kanji) return null;
   const near = shuffle(ALL_WORDS.filter((o) => o.kanji && o.kanji !== w.kanji && !o.katakana), rng).sort((a, b) => Math.abs(a.reading.length - w.reading.length) - Math.abs(b.reading.length - w.reading.length));
-  return { ask: 'How is this word read?', prompt: w.kanji, clue: w.en, right: w.reading, wrong: others(w.reading, near.map((o) => o.reading)), jp: true, why: `${w.kanji} is read ${w.reading}: “${w.en}”.`, say: w.reading };
+  return { ask: 'How is this word read?', prompt: w.kanji, clue: w.en, right: w.reading, wrong: others(w.reading, near.map((o) => o.reading)), jp: true, why: explain(`${w.kanji} is read ${w.reading}: “${w.en}”.`), say: w.reading };
 }
 
 function particle(id: string, rng: Rng): Draft | null {
@@ -130,7 +131,7 @@ function keigo(id: string): Draft | null {
 function ono(id: string): Draft | null {
   const o = ONOMATOPOEIA.find((x) => x.id === id);
   if (!o) return null;
-  return { ask: 'Which sound word fits?', prompt: o.ex, clue: o.exEn, sentence: true, right: o.word, wrong: others(o.word, o.wrong), jp: true, why: `${o.word} means “${o.en}”.`, say: readingOf(o.ex.replace(ONO_BLANK, o.word)) };
+  return { ask: 'Which sound word fits?', prompt: o.ex, clue: o.exEn, sentence: true, right: o.word, wrong: others(o.word, o.wrong), jp: true, why: explain(`${o.word} means “${o.en}”.`), say: readingOf(o.ex.replace(ONO_BLANK, o.word)) };
 }
 
 function count(id: string, n: number): Draft | null {
@@ -182,19 +183,19 @@ function sentence(id: string, rng: Rng): Draft | null {
   if (!x) return null;
   const tier = STOP_BY_ID.get(x.stop)?.tier;
   const pool = shuffle(SENTENCES.filter((o) => STOP_BY_ID.get(o.stop)?.tier === tier), rng);
-  return { ask: 'What does this sentence mean?', prompt: x.chunks.join(''), sentence: true, right: x.en, wrong: others(x.en, pool.map((o) => o.en)), jp: false, why: `It means “${x.en}”`, say: x.chunks.join('') };
+  return { ask: 'What does this sentence mean?', prompt: x.chunks.join(''), sentence: true, right: x.en, wrong: others(x.en, pool.map((o) => o.en)), jp: false, why: explain(`It means “${x.en}”`), say: x.chunks.join('') };
 }
 
 function phrase(id: string, rng: Rng): Draft | null {
   const p = PHRASES.find((o) => o.id === id);
   if (!p) return null;
-  return { ask: 'What does this phrase mean?', prompt: p.jp, sentence: true, right: p.en, wrong: others(p.en, shuffle(PHRASES, rng).map((o) => o.en)), jp: false, why: `${p.jp} means “${p.en}”.`, say: p.kana };
+  return { ask: 'What does this phrase mean?', prompt: p.jp, sentence: true, right: p.en, wrong: others(p.en, shuffle(PHRASES, rng).map((o) => o.en)), jp: false, why: explain(`${p.jp} means “${p.en}”.`), say: p.kana };
 }
 
 function station(id: string, rng: Rng): Draft | null {
   const st = STOP_BY_ID.get(id);
   if (!st) return null;
-  return { ask: 'Which station is this?', prompt: st.reading, right: st.name, wrong: others(st.name, shuffle(STOPS, rng).map((o) => o.name)), jp: false, why: `${st.reading} is ${st.name}.`, say: st.reading };
+  return { ask: 'Which station is this?', prompt: st.reading, right: st.name, wrong: others(st.name, shuffle(STOPS, rng).map((o) => o.name)), jp: false, why: explain(`${st.reading} is ${st.name}.`), say: st.reading };
 }
 
 function reply(scene: string, turn: number): Draft | null {

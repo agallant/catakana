@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { sfx } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { distractors, displayPrompt, meaning, recordAnswer, sessionItems, shell, startingLives } from './common';
@@ -40,7 +40,7 @@ export const sushiGame: GameDef = {
 
       const label = (c: Item): string => (reverse ? c.text : meaning(c));
       const prompt = reverse
-        ? h('div', { class: 'prompt prompt-kana' }, h('div', { class: item.kind === 'kana' ? 'prompt-jp' : 'prompt-emoji' }, item.kind === 'kana' ? item.romaji : item.emoji ?? ''), item.kind === 'kana' ? null : h('div', { class: 'prompt-romaji' }, item.en ?? ''))
+        ? h('div', { class: 'prompt prompt-kana' }, h('div', { class: item.kind === 'kana' ? 'prompt-jp' : 'prompt-emoji' }, item.kind === 'kana' ? item.romaji : item.emoji ?? ''), item.kind === 'kana' ? null : h('div', { class: 'prompt-romaji' }, raw(item.en ?? '')))
         : displayPrompt(item, { romaji: ctx.hints && item.kind === 'word', furigana: ctx.store.data.settings.furigana });
       const listen = h('button', { class: 'btn small ghost', onClick: () => void ctx.speak(item.reading), 'aria-label': 'Hear it' }, '🔊');
 
@@ -50,7 +50,7 @@ export const sushiGame: GameDef = {
           'button',
           { class: `plate ${reverse ? 'jp' : ''} ${!reverse && item.kind !== 'kana' ? 'plate-wide' : ''}`, 'data-id': c.id },
           h('span', { class: 'plate-food' }, '🍣'),
-          h('span', { class: 'plate-label' }, label(c)),
+          h('span', { class: 'plate-label' }, raw(label(c))),
         );
         btn.addEventListener('click', () => {
           if (locked) return;

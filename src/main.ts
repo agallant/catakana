@@ -42,6 +42,6 @@ app.register('review', reviewScreen);
 app.register('progress', progressScreen);
 app.register('grownups', grownupsScreen);
 app.register('rest', restScreen);
-app.render();
+void app.ready.then(() => app.render());
 
 registerSW({ immediate: true });

@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { sfx } from '../core/audio';
 
 /** Shown when the app opens on a device with more than one player, so nobody plays on someone else's save. */
@@ -24,7 +24,7 @@ export function whoScreen(app: App): Screen {
               app.go(store.data.started ? back || 'map' : 'welcome');
             },
           },
-          `🐱 ${p.name}`,
+          raw(`🐱 ${p.name}`),
         ),
       ),
     ),

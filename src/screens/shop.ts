@@ -68,7 +68,7 @@ export function shopScreen(app: App): Screen {
   });
   const listFor = (k: Tab): ShopItem[] => (k === 'seasonal' ? SEASONAL_TREATS : SHOP.filter((it) => it.kind === k));
   const chip = (k: Tab, label: string) =>
-    h('button', { class: `chip ${tab === k ? 'on' : ''}`, onClick: () => { setPref('shop', k); app.render(); } }, `${label} (${listFor(k).filter((it) => owned.has(it.id)).length}/${listFor(k).length})`);
+    h('button', { class: `chip ${tab === k ? 'on' : ''}`, onClick: () => { setPref('shop', k); app.render(); } }, label, ` (${listFor(k).filter((it) => owned.has(it.id)).length}/${listFor(k).length})`);
 
   const el = h(
     'div',

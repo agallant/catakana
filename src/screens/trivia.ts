@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { h, sleep } from '../ui/dom';
+import { h, raw, sleep } from '../ui/dom';
 import { STOP_BY_ID, STOPS } from '../data/journey';
 import { CULTURE, type Trivia } from '../data/culture';
 import { sfx } from '../core/audio';
@@ -48,7 +48,7 @@ export function triviaScreen(app: App, params: string[]): Screen {
     const order = shuffle(q.options.map((text, k) => ({ text, k })));
     let locked = false;
     const buttons = order.map((o) => {
-      const b = h('button', { class: 'choice text' }, o.text);
+      const b = h('button', { class: 'choice text' }, raw(o.text));
       b.addEventListener('click', async () => {
         if (locked) return;
         locked = true;
@@ -65,7 +65,7 @@ export function triviaScreen(app: App, params: string[]): Screen {
     });
     root.replaceChildren(
       h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onClick: () => app.go(`explore/${stop.id}`) }, '✕'), h('strong', null, `Question ${i + 1}/${qs.length}`)),
-      h('div', { class: 'npc' }, h('div', { class: 'npc-cat' }, catSvg(stop.npc.look, 'think', 72)), h('div', { class: 'speech' }, h('strong', null, stop.npc.name), h('div', null, q.q))),
+      h('div', { class: 'npc' }, h('div', { class: 'npc-cat' }, catSvg(stop.npc.look, 'think', 72)), h('div', { class: 'speech' }, h('strong', null, stop.npc.name), h('div', null, raw(q.q)))),
       h('div', { class: 'choices one-col' }, buttons),
     );
   };

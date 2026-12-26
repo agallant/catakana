@@ -1,5 +1,5 @@
 import type { App, Screen } from '../ui/app';
-import { fill, h, ruby, sleep } from '../ui/dom';
+import { fill, h, raw, ruby, sleep } from '../ui/dom';
 import { sfx, speak } from '../core/audio';
 import { chime, oops, praise, shell } from '../games/common';
 import { REVIEW_SIZE, REVIEW_SIZE_KID, dueIds, nextDue, reviewSession } from '../core/review';
@@ -86,7 +86,7 @@ export function reviewScreen(app: App): Screen {
       if (root.isConnected) ask(i + 1);
     };
     const buttons = q.choices.map((c, n) => {
-      const b = h('button', { class: `choice text ${q.jp ? 'jp' : ''}` }, q.jp ? ruby(c, furigana) : c);
+      const b = h('button', { class: `choice text ${q.jp ? 'jp' : ''}` }, q.jp ? ruby(c, furigana) : raw(c));
       b.addEventListener('click', () => {
         if (locked) return;
         locked = true;
@@ -109,7 +109,7 @@ export function reviewScreen(app: App): Screen {
     });
     sh.body.replaceChildren(
       h('p', { class: 'hint' }, q.ask),
-      h('div', { class: 'prompt' }, h('div', { class: `prompt-jp jp ${q.sentence ? 'keigo-ex' : ''}` }, ruby(q.prompt, furigana)), q.clue ? h('div', { class: 'prompt-romaji' }, q.clue) : null),
+      h('div', { class: 'prompt' }, h('div', { class: `prompt-jp jp ${q.sentence ? 'keigo-ex' : ''}` }, ruby(q.prompt, furigana)), q.clue ? h('div', { class: 'prompt-romaji' }, raw(q.clue)) : null),
       h('div', { class: `choices ${q.choices.some((c) => c.length > 6) ? 'one-col' : ''}` }, buttons),
       reveal,
     );

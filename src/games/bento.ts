@@ -1,4 +1,4 @@
-import { h, ruby } from '../ui/dom';
+import { h, raw, ruby } from '../ui/dom';
 import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { recordAnswer, shell } from './common';
@@ -88,7 +88,7 @@ export const bentoGame: GameDef = {
           'div',
           { class: 'prompt' },
           h('div', { class: 'prompt-emoji' }, w.emoji),
-          h('div', { class: 'big-en' }, w.en),
+          h('div', { class: 'big-en' }, raw(w.en)),
           // reading hint on easy; hard shows only the meaning
           ctx.level < 3 ? h('div', { class: 'prompt-romaji jp' }, w.reading) : null,
         ),

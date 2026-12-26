@@ -1,5 +1,5 @@
 import { checkGate, makeGate } from '../core/kid';
-import { h } from './dom';
+import { h, say } from './dom';
 
 /** A sum to solve on the page before a grown-up thing happens. A wrong answer asks a new one. */
 export function gateForm(onPass: () => void): HTMLElement {
@@ -12,9 +12,9 @@ export function gateForm(onPass: () => void): HTMLElement {
     e.preventDefault();
     if (checkGate(gate, input.value)) return onPass();
     gate = makeGate();
-    question.textContent = gate.question;
+    say(question, gate.question);
     input.value = '';
-    note.textContent = 'Not quite. Here is another one.';
+    say(note, 'Not quite. Here is another one.');
     input.focus();
   });
   return form;

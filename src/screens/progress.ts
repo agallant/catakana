@@ -65,7 +65,7 @@ export function progressScreen(app: App, params: string[]): Screen {
     { class: 'screen progress-screen' },
     h('h2', null, '📈 My progress'),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Level' }, LEVELS.map((l) => h('button', { class: `chip ${l === level ? 'on' : ''}`, 'aria-pressed': String(l === level), onClick: () => app.go(`progress/${l}`) }, l))),
-    h('p', { class: 'hint' }, `${level}: ${LEVEL_BLURB[level]}${level === d.level ? ' (your level)' : ''}`),
+    h('p', { class: 'hint' }, `${level}: `, LEVEL_BLURB[level], level === d.level ? ' (your level)' : null),
     advice(app, level),
     h('h3', null, 'What you know'),
     meter('Lessons', `${lessons.done} of ${lessons.total} done`, [{ cls: 'meter-solid', pct: pct(lessons.done, lessons.total) }]),

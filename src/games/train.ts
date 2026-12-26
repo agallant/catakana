@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { h, raw } from '../ui/dom';
 import { sfx } from '../core/audio';
 import type { GameDef, GameContext } from './types';
 import { chime, shell } from './common';
@@ -91,12 +91,12 @@ export const trainGame: GameDef = {
       const heard = h('div', { class: 'prompt-romaji' }, 'Build what you hear');
       const dictate = async (): Promise<void> => {
         // if it can't be heard, build it from the meaning instead, as on the easier levels
-        if (!(await ctx.speak(full))) heard.replaceWith(h('div', { class: 'prompt-romaji big-en' }, sen.en));
+        if (!(await ctx.speak(full))) heard.replaceWith(h('div', { class: 'prompt-romaji big-en' }, raw(sen.en)));
       };
       sh.body.replaceChildren(
         listening
           ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void dictate() }, '🔊 Listen'), heard)
-          : h('div', { class: 'prompt' }, h('div', { class: 'prompt-romaji big-en' }, sen.en)),
+          : h('div', { class: 'prompt' }, h('div', { class: 'prompt-romaji big-en' }, raw(sen.en))),
         track,
         answer,
         yard,

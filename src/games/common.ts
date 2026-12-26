@@ -1,4 +1,5 @@
-import { h, ruby, sleep } from '../ui/dom';
+import { explain, tr } from '../i18n';
+import { h, ruby, sleep, say } from '../ui/dom';
 import type { FuriganaMode } from '../core/store';
 import { sfx } from '../core/audio';
 import type { GameContext, Item, ItemKind } from './types';
@@ -113,16 +114,16 @@ export function shell(ctx: Pick<GameContext, 'root' | 'store' | 'quit'>, title: 
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       progress.style.width = `${pct}%`;
       bar.setAttribute('aria-valuenow', String(pct));
-      bar.setAttribute('aria-valuetext', `${done} of ${total}`);
+      bar.setAttribute('aria-valuetext', tr(`${done} of ${total}`));
     },
     setLives(n) {
       lives.hidden = ctx.store.data.settings.kid;
       const left = Math.max(0, Math.min(3, n));
       lives.textContent = '❤️'.repeat(left) + '🤍'.repeat(3 - left);
-      lives.setAttribute('aria-label', `${left} of 3 lives left`);
+      lives.setAttribute('aria-label', tr(`${left} of 3 lives left`));
     },
     say(msg, mood = 'happy') {
-      bubble.textContent = msg;
+      say(bubble, msg);
       mascot.replaceChildren(catSvg(ctx.store.data.look, mood, 64));
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -130,7 +131,7 @@ export function shell(ctx: Pick<GameContext, 'root' | 'store' | 'quit'>, title: 
       }, 1600);
     },
     announce(msg) {
-      live.textContent = msg;
+      say(live, msg);
     },
     flash(ok) {
       el.classList.remove('flash-ok', 'flash-bad');
@@ -139,7 +140,7 @@ export function shell(ctx: Pick<GameContext, 'root' | 'store' | 'quit'>, title: 
     },
     settle(ok, ms, why) {
       if (ok) return sleep(ms);
-      if (why) bubble.textContent = why;
+      if (why) say(bubble, why);
       return new Promise((resolve) => {
         const go = h('button', { class: 'btn primary small', onClick: () => { go.remove(); resolve(); } }, 'Got it ▶');
         // holding down the Enter that sent the answer must not press this too
@@ -184,7 +185,7 @@ export function answerAnnouncement(item: Item, ok: boolean): string {
   if (ok) return 'Correct.';
   const reading = item.reading && item.reading !== item.text ? ` (${item.reading})` : '';
   const what = item.kind === 'kana' ? item.romaji : (item.en ?? '');
-  return `Not quite. ${item.text}${reading}${what && what !== item.text ? ` means ${what}` : ''}.`;
+  return explain(`Not quite. ${item.text}${reading}${what && what !== item.text ? ` means ${what}` : ''}.`);
 }
 
 /** What an item means: emoji + English for words, the sound for kana. */

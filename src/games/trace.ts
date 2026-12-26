@@ -1,4 +1,4 @@
-import { h, sleep } from '../ui/dom';
+import { h, raw, sleep } from '../ui/dom';
 import { sfx } from '../core/audio';
 import type { GameDef, GameContext, Item } from './types';
 import { sessionItems, shell } from './common';
@@ -7,9 +7,9 @@ import { createWriter } from '../ui/writer';
 import { toHiragana } from '../data/kana';
 
 function promptFor(item: Item, hints: boolean): HTMLElement {
-  if (item.kind === 'kanji') return h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? ''), h('div', { class: 'prompt-romaji' }, `${item.en ?? ''} · ${item.reading}`));
+  if (item.kind === 'kanji') return h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? ''), h('div', { class: 'prompt-romaji' }, raw(`${item.en ?? ''} · ${item.reading}`)));
   if (item.kind === 'word')
-    return h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? ''), h('div', { class: 'prompt-romaji' }, `${item.en ?? ''}${item.text !== item.reading ? ` · ${item.reading}` : ''}${hints ? ` · ${item.romaji}` : ''}`));
+    return h('div', { class: 'prompt' }, h('div', { class: 'prompt-emoji' }, item.emoji ?? ''), h('div', { class: 'prompt-romaji' }, raw(`${item.en ?? ''}${item.text !== item.reading ? ` · ${item.reading}` : ''}${hints ? ` · ${item.romaji}` : ''}`)));
   return h('div', { class: 'prompt' }, h('div', { class: 'prompt-sound' }, item.script === 'katakana' ? `${item.romaji} · ${toHiragana(item.text)}` : item.romaji));
 }
 

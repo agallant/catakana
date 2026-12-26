@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { fill, h, raw, say } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { chime, levelFirst, shell, startingLives } from './common';
 import { shuffle } from '../core/srs';
@@ -58,7 +58,7 @@ export const roleplayGame: GameDef = {
     let lives = startingLives(ctx.store.data.settings);
     sh.setLives(lives);
     const log = h('div', { class: 'convo' });
-    const header = h('div', { class: 'rp-head' }, `${scene.emoji} ${scene.title}`, h('small', null, ` · talking to: ${scene.role}`));
+    const header = h('div', { class: 'rp-head' }, raw(`${scene.emoji} ${scene.title}`), h('small', null, ` · talking to: ${scene.role}`));
 
     const next = async (): Promise<void> => {
       if (idx >= scene.turns.length || lives <= 0) {
@@ -70,7 +70,7 @@ export const roleplayGame: GameDef = {
       // level 3: hear the other cat first, the text appears after you answer
       const npcText = h('div', { class: 'jp' }, ctx.level === 3 && isSpoken(turn.npc) ? '🔊 …' : turn.npc);
       log.appendChild(
-        h('div', { class: 'convo-line npc' }, h('div', { class: 'convo-cat' }, catSvg(npcLook, 'happy', 40)), h('div', { class: 'convo-bubble' }, npcText, ctx.level === 1 ? h('small', null, turn.en) : null)),
+        h('div', { class: 'convo-line npc' }, h('div', { class: 'convo-cat' }, catSvg(npcLook, 'happy', 40)), h('div', { class: 'convo-bubble' }, npcText, ctx.level === 1 ? h('small', null, raw(turn.en)) : null)),
       );
       // if it couldn't be said (speech off, or the built-in voice not downloaded yet), show the line so the turn stays answerable
       if (isSpoken(turn.npc)) void ctx.speak(turn.npc, { pitch: 1.3, rate: ctx.level === 3 ? 0.95 : 0.8 }).then((spoke) => !spoke && (npcText.textContent = turn.npc));
@@ -92,7 +92,7 @@ export const roleplayGame: GameDef = {
           sh.setLives(lives);
         }
         npcText.textContent = turn.npc;
-        why.replaceChildren(h('strong', null, ok ? '⭕ ' : '❌ '), r.why, ok ? '' : ` → ${right.jp}`);
+        fill(why, h('strong', null, ok ? '⭕ ' : '❌ '), r.why, ok ? null : raw(` → ${right.jp}`));
         sh.say(ok ? 'Smooth, nya!' : 'Hmm, not quite…', ok ? 'happy' : 'think');
         log.appendChild(h('div', { class: 'convo-line me' }, h('div', { class: 'convo-cat' }, catSvg(ctx.store.data.look, ok ? 'happy' : 'sad', 40)), h('div', { class: 'convo-bubble' }, h('div', { class: 'jp' }, right.jp))));
         if (isSpoken(right.jp)) await ctx.speak(right.jp, { pitch: 0.95, rate: 0.85 });
@@ -101,7 +101,7 @@ export const roleplayGame: GameDef = {
         void next();
       };
       const buttons = order.map((r) => {
-        const b = h('button', { class: 'choice text' }, h('div', { class: 'jp' }, r.jp), ctx.level === 1 ? h('small', null, r.en) : null);
+        const b = h('button', { class: 'choice text' }, h('div', { class: 'jp' }, r.jp), ctx.level === 1 ? h('small', null, raw(r.en)) : null);
         b.addEventListener('click', () => void answer(r, b));
         return b;
       });
@@ -111,11 +111,11 @@ export const roleplayGame: GameDef = {
             onClick: async (e: Event) => {
               if (locked) return;
               const btn = e.currentTarget as HTMLButtonElement;
-              btn.textContent = '🎤 Listening…';
+              say(btn, '🎤 Listening…');
               const heard = await recognizeOnce();
               const said = matchSpoken(heard, order);
               if (said) void answer(said, buttons[order.indexOf(said)]);
-              else btn.textContent = '🎤 Didn’t catch that — try again or tap';
+              else say(btn, '🎤 Didn’t catch that — try again or tap');
             },
           }, '🎤 Say your reply')
         : null;

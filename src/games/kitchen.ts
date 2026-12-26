@@ -1,4 +1,5 @@
-import { h, ruby } from '../ui/dom';
+import { tr } from '../i18n';
+import { h, raw, ruby } from '../ui/dom';
 import type { GameDef, GameContext, Item } from './types';
 import { onEnter, recordAnswer, sessionItems, shell, startingLives } from './common';
 import { sample, shuffle } from '../core/srs';
@@ -39,7 +40,7 @@ function verbDish(verb: Item, forms: Form[]): Dish {
   // prefer the newest forms a bit more often
   const usable = forms.filter((f) => formMakesSense(verb.reading, f));
   const form = usable.length ? (Math.random() < 0.5 ? usable[usable.length - 1]! : sample(usable)) : 'masu';
-  return { id: `conj:${verb.reading}:${form}`, word: verb, shown: verb.text, label: FORM_LABEL[form], answer: conjugate(verb.reading, form), wrongs: wrongForms(verb.reading, form), why: verbWhy(verb.reading, form) };
+  return { id: `conj:${verb.reading}:${form}`, word: verb, shown: verb.text, label: tr(FORM_LABEL[form]), answer: conjugate(verb.reading, form), wrongs: wrongForms(verb.reading, form), why: verbWhy(verb.reading, form) };
 }
 
 function adjDish(forms: AdjForm[]): Dish {
@@ -47,7 +48,7 @@ function adjDish(forms: AdjForm[]): Dish {
   const form = sample(forms);
   const word: Item = { id: `adj:${adj.reading}`, kind: 'word', text: adj.reading, reading: adj.reading, romaji: '', en: adj.en, emoji: adj.emoji };
   const kind = adj.kind === 'i' ? 'い-adj' : 'な-adj';
-  return { id: `adj:${adj.reading}:${form}`, word, shown: adj.jp, label: `${kind}: ${ADJ_FORM_LABEL[form]}`, answer: conjugateAdj(adj, form), wrongs: wrongAdjForms(adj, form), why: adjectiveWhy(adj, form) };
+  return { id: `adj:${adj.reading}:${form}`, word, shown: adj.jp, label: `${tr(kind)}: ${tr(ADJ_FORM_LABEL[form])}`, answer: conjugateAdj(adj, form), wrongs: wrongAdjForms(adj, form), why: adjectiveWhy(adj, form) };
 }
 
 const isVerb = (i: Item): boolean => i.kind === 'word' && isVerbEntry(i.reading, i.en ?? '');
@@ -110,7 +111,7 @@ export const kitchenGame: GameDef = {
         { class: 'prompt' },
         h('div', { class: 'prompt-emoji' }, '🍳'),
         h('div', { class: 'prompt-jp jp kitchen-verb' }, ruby(dish.shown, ctx.store.data.settings.furigana)),
-        h('div', { class: 'prompt-romaji' }, `${dish.word.emoji ?? ''} ${dish.word.en ?? ''}`),
+        h('div', { class: 'prompt-romaji' }, raw(`${dish.word.emoji ?? ''} ${dish.word.en ?? ''}`)),
         h('div', { class: 'form-chip' }, `→ ${dish.label}`),
       );
       if (ctx.level === 3) {

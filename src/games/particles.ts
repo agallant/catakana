@@ -1,4 +1,4 @@
-import { h, ruby } from '../ui/dom';
+import { h, raw, ruby } from '../ui/dom';
 import type { GameDef, GameContext } from './types';
 import { levelFirst, recordAnswer, shell, startingLives } from './common';
 import { shuffle, type SrsRecord } from '../core/srs';
@@ -81,9 +81,9 @@ export const particlesGame: GameDef = {
           const alsoNote = p.also?.length ? ` (also: ${p.also.join(' / ')})` : '';
           reveal.replaceChildren(
             h('div', { class: 'jp' }, ruby(filled, 'always')),
-            h('div', { class: 'muted' }, p.en),
+            h('div', { class: 'muted' }, raw(p.en)),
             // after a miss the cat says why instead
-            ok || alsoNote ? h('div', { class: 'muted' }, `${ok ? p.why : ''}${alsoNote}`) : '',
+            ok || alsoNote ? h('div', { class: 'muted' }, ok ? p.why : null, alsoNote) : '',
           );
           void ctx.speak(readingOf(filled));
           await sh.settle(ok, 1600, p.why);
@@ -98,7 +98,7 @@ export const particlesGame: GameDef = {
         h('div', { class: 'prompt-emoji' }, '🐾'),
         h('div', { class: 'prompt-jp jp keigo-ex' }, ruby(p.text, mode)),
         // level 3 hides the translation: read the sentence on its own
-        ctx.level === 3 ? null : h('div', { class: 'prompt-romaji' }, p.en),
+        ctx.level === 3 ? null : h('div', { class: 'prompt-romaji' }, raw(p.en)),
       );
       sh.body.replaceChildren(prompt, h('div', { class: 'choices two-col' }, buttons), reveal);
     };
