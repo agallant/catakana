@@ -2,7 +2,7 @@ import { allowRecognition } from '../core/speech';
 import { breakDue } from '../core/kid';
 import { IDLE_MS, addPlayTime, timeLeft } from '../core/playtime';
 import { Store, level } from '../core/store';
-import { cancelSpeech, configureAudio, sfx } from '../core/audio';
+import { cancelSpeech, configureAudio, onSpeechFailed, sfx } from '../core/audio';
 import { music, themeFor } from '../core/music';
 import { h } from './dom';
 import { catSvg } from './cat';
@@ -45,6 +45,7 @@ export class App {
     });
     root.replaceChildren(this.hud, this.main, this.nav, this.toasts);
     onUnlock((u) => this.toast(u));
+    onSpeechFailed(() => this.speechNotice());
     queueMicrotask(() => checkAchievements(this.store));
     window.addEventListener('hashchange', () => this.render());
     this.watchPlayTime();
@@ -117,11 +118,24 @@ export class App {
 
   /** Slide-in notification for quest completions and achievements. */
   toast(u: Unlock): void {
-    const t = h('div', { class: `toast toast-${u.kind}` }, h('span', { class: 'toast-emoji' }, u.emoji), h('span', null, u.label));
-    this.toasts.appendChild(t);
+    this.slideIn(u.kind, u.emoji, u.label, 3200);
     sfx.fanfare();
-    window.setTimeout(() => t.classList.add('out'), 3200);
-    window.setTimeout(() => t.remove(), 3700);
+  }
+
+  private slideIn(kind: string, emoji: string, label: string, ms: number): void {
+    const t = h('div', { class: `toast toast-${kind}` }, h('span', { class: 'toast-emoji' }, emoji), h('span', null, label));
+    this.toasts.appendChild(t);
+    window.setTimeout(() => t.classList.add('out'), ms);
+    window.setTimeout(() => t.remove(), ms + 500);
+  }
+
+  private speechNoticeAt = -Infinity;
+
+  /** Some games speak after every answer: say that it isn't working now and then, not every time. */
+  private speechNotice(): void {
+    if (performance.now() - this.speechNoticeAt < 20_000) return;
+    this.speechNoticeAt = performance.now();
+    this.slideIn('notice', '🔇', 'That couldn’t be played. If this device has no Japanese voice, go online once to download the built-in one.', 6000);
   }
 
   register(name: string, f: ScreenFactory): void {

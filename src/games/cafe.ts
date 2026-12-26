@@ -49,6 +49,8 @@ export const cafeGame: GameDef = {
         if (playing || ended) return;
         playing = true;
         chat.replaceChildren();
+        // once a line can't be said, show the rest at once instead of trying (and perhaps waiting for) each one
+        let silent = false;
         for (const line of conv.lines) {
           if (ended) break;
           const bubble = h(
@@ -58,8 +60,9 @@ export const cafeGame: GameDef = {
             h('div', { class: 'convo-bubble' }, showJa ? h('div', { class: 'jp' }, line.jp) : h('div', null, '🔊 …'), showEn ? h('small', null, line.en) : null),
           );
           chat.appendChild(bubble);
-          const spoke = await ctx.speak(line.jp, { pitch: line.who === 'npc' ? 1.35 : 0.95, rate: ctx.level === 3 ? 0.95 : 0.8 });
+          const spoke: boolean = !silent && await ctx.speak(line.jp, { pitch: line.who === 'npc' ? 1.35 : 0.95, rate: ctx.level === 3 ? 0.95 : 0.8 });
           // no voice available: show the line so the round is still answerable
+          silent = !spoke;
           if (!spoke && !showJa) bubble.querySelector('.convo-bubble')?.replaceChildren(h('div', { class: 'jp' }, line.jp));
           if (ended) break;
           await sleep(250);

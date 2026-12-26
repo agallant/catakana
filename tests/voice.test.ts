@@ -190,6 +190,21 @@ describe('speaking', () => {
     fail(false);
     expect(await first).toBe(true);
   });
+  it('tells the app when something couldn’t be said, unless asked not to or speech is off', async () => {
+    const { audio, builtin } = await setUp(null, undefined, true);
+    const notice = vi.fn();
+    audio.onSpeechFailed(notice);
+    await audio.speak('ねこ');
+    expect(notice).not.toHaveBeenCalled();
+    builtin.mockResolvedValue(false);
+    await audio.speak('ねこ', { quiet: true });
+    expect(notice).not.toHaveBeenCalled();
+    await audio.speak('ねこ');
+    expect(notice).toHaveBeenCalledOnce();
+    audio.configureAudio({ sound: false, speech: false, rate: 1, builtinVoice: true });
+    await audio.speak('ねこ');
+    expect(notice).toHaveBeenCalledOnce();
+  });
   it('says nothing when speech is off', async () => {
     const { audio, builtin } = await setUp(null);
     audio.configureAudio({ sound: false, speech: false, rate: 1, builtinVoice: true });

@@ -45,7 +45,7 @@ function voiceControls(app: App, found: boolean, status: HTMLElement, refresh: (
   const test = async (): Promise<void> => {
     sfx.meow();
     status.textContent = '';
-    if (!(await speak('こんにちは'))) status.textContent = app.store.data.settings.speech ? 'The voice could not be loaded. Are you online?' : 'Spoken Japanese is turned off above.';
+    if (!(await speak('こんにちは', { quiet: true }))) status.textContent = app.store.data.settings.speech ? 'The voice could not be loaded. Are you online?' : 'Spoken Japanese is turned off above.';
     refresh(); // the test may have shown that the device’s voice doesn’t work
   };
   const size = `${Math.round(allPackBytes() / 1e6)} MB`;

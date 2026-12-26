@@ -59,10 +59,15 @@ export const stationGame: GameDef = {
       const choices = shuffle([st, ...shuffle(stations.filter((s) => s.id !== st.id)).slice(0, ctx.level === 1 ? 2 : 3)]);
       let locked = false;
       const announce = `つぎは、${st.reading}。${st.reading}です。`;
+      const signMain = h('div', { class: 'sign-main jp' }, listening ? '？？？' : kanjiSign ? STOPS[stopIdx]!.jp : st.text);
+      const say = async (): Promise<void> => {
+        // if it can't be heard, read it instead
+        if (!(await ctx.speak(announce)) && listening) signMain.textContent = st.text;
+      };
       const sign = h(
         'div',
         { class: 'sign' },
-        h('div', { class: 'sign-main jp' }, listening ? '？？？' : kanjiSign ? STOPS[stopIdx]!.jp : st.text),
+        signMain,
         h('div', { class: 'sign-sub' }, kanjiSign ? ' ' : ctx.hints && !listening ? st.romaji.toUpperCase() : STOPS[stopIdx]!.jp),
         h('div', { class: 'sign-bar jp' }, h('span', null, prev ? `← ${prev}` : ''), h('span', null, nxt ? `${nxt} →` : '')),
       );
@@ -90,10 +95,10 @@ export const stationGame: GameDef = {
       sh.body.replaceChildren(
         h('div', { class: 'announce', role: 'note' }, listening ? '🔊 Listen to the announcement' : kanjiSign ? '🚃 A kanji sign! How do you read this station?' : '🚃 The train stops. Which station is it?'),
         sign,
-        h('button', { class: 'btn small ghost', onClick: () => void ctx.speak(announce) }, '🔊 Announcement'),
+        h('button', { class: 'btn small ghost', onClick: () => void say() }, '🔊 Announcement'),
         h('div', { class: 'choices one-col' }, buttons),
       );
-      if (listening) void ctx.speak(announce);
+      if (listening) void say();
     };
     sh.say(ctx.level === 3 ? 'Listen for the station name!' : 'Read the big sign!', 'think');
     void next();

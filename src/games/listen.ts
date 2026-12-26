@@ -38,7 +38,7 @@ export const listenGame: GameDef = {
       let locked = false;
       const play = (slow = false): void => {
         const mine = ++plays;
-        void ctx.speak(item.reading, { rate: slow ? 0.55 : 0.85 }).then((spoke) => {
+        void ctx.speak(item.reading, { rate: slow ? 0.55 : 0.85, quiet: true }).then((spoke) => {
           // an earlier attempt says nothing about the one playing now
           if (mine === plays) warn.hidden = spoke || !ctx.store.data.settings.speech;
         });

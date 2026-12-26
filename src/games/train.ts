@@ -88,9 +88,14 @@ export const trainGame: GameDef = {
         next();
       };
       const answer = h('div', { class: 'hint jp' });
+      const heard = h('div', { class: 'prompt-romaji' }, 'Build what you hear');
+      const dictate = async (): Promise<void> => {
+        // if it can't be heard, build it from the meaning instead, as on the easier levels
+        if (!(await ctx.speak(full))) heard.replaceWith(h('div', { class: 'prompt-romaji big-en' }, sen.en));
+      };
       sh.body.replaceChildren(
         listening
-          ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void ctx.speak(full) }, '🔊 Listen'), h('div', { class: 'prompt-romaji' }, 'Build what you hear'))
+          ? h('div', { class: 'prompt' }, h('button', { class: 'btn primary', onClick: () => void dictate() }, '🔊 Listen'), heard)
           : h('div', { class: 'prompt' }, h('div', { class: 'prompt-romaji big-en' }, sen.en)),
         track,
         answer,
@@ -98,7 +103,7 @@ export const trainGame: GameDef = {
         h('button', { class: 'btn ghost small', onClick: () => { if (!locked) { placed.length = 0; draw(); } } }, '↺ Uncouple'),
       );
       draw();
-      if (listening) void ctx.speak(full);
+      if (listening) void dictate();
     };
     sh.say('Build the sentence, verb goes last!', 'think');
     next();

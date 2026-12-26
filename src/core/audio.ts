@@ -190,9 +190,23 @@ export function cancelSpeech(): void {
   stopVoice();
 }
 
-/** Speak Japanese text. Resolves when finished: true if it was said, false if it couldn't be. */
-export async function speak(text: string, opts: { rate?: number; pitch?: number } = {}): Promise<boolean> {
+const failureListeners = new Set<() => void>();
+
+/** Called when something should have been said but couldn't be (not when speech is turned off). */
+export function onSpeechFailed(cb: () => void): void {
+  failureListeners.add(cb);
+}
+
+/**
+ * Speak Japanese text. Resolves when finished: true if it was said, false if it couldn't be. The app then shows a
+ * notice, unless the caller shows a message of its own (`quiet`).
+ */
+export async function speak(text: string, opts: { rate?: number; pitch?: number; quiet?: boolean } = {}): Promise<boolean> {
   if (!speechOn) return false;
+  const failed = (): false => {
+    if (!opts.quiet) failureListeners.forEach((cb) => cb());
+    return false;
+  };
   cancelSpeech();
   const mine = utterance;
   if (!preferBuiltin && !hasDeviceVoice()) await waitForVoices();
@@ -201,7 +215,7 @@ export async function speak(text: string, opts: { rate?: number; pitch?: number 
   if (!usesBuiltin()) {
     const outcome = await speakOnDevice(text, pace, opts.pitch);
     if (outcome === 'said' || mine !== utterance) return true;
-    if (outcome === 'blocked') return false;
+    if (outcome === 'blocked') return failed();
     if (outcome === 'broken') deviceVoiceBroken = true;
   }
   let started = false;
@@ -212,8 +226,9 @@ export async function speak(text: string, opts: { rate?: number; pitch?: number 
   if (started) speaking(false);
   if (mine !== utterance) return true;
   // with neither voice working (offline, say), let the device's one try again next time
-  if (!ok) deviceVoiceBroken = false;
-  return ok;
+  if (ok) return true;
+  deviceVoiceBroken = false;
+  return failed();
 }
 
 /**
