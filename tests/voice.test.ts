@@ -89,14 +89,15 @@ describe('speaking', () => {
   const setUp = async (lang: string | null, act: (u: Utterance) => void = (u) => u.onend(), builtinVoice = false) => {
     const said: string[] = [];
     const voices = lang ? [{ lang, localService: true }] : [];
-    vi.stubGlobal('speechSynthesis', { getVoices: () => voices, cancel: () => undefined, addEventListener: (_: string, f: () => void) => { voicesChanged = f; setTimeout(f); }, speak: (u: Utterance) => { said.push(u.text); act(u); } });
+    const cancel = vi.fn();
+    vi.stubGlobal('speechSynthesis', { getVoices: () => voices, cancel, addEventListener: (_: string, f: () => void) => { voicesChanged = f; setTimeout(f); }, speak: (u: Utterance) => { said.push(u.text); act(u); } });
     vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
     const builtin = vi.fn((_text: string, _rate: number, start: () => void) => { start(); return Promise.resolve(true); });
     const stop = vi.fn();
     vi.doMock('../src/core/builtin-voice', () => ({ sayBuiltin: builtin, stopVoice: stop, unlockVoice: () => undefined }));
     const audio = await import('../src/core/audio');
     audio.configureAudio({ sound: false, speech: true, rate: 0.85, builtinVoice });
-    return { audio, said, builtin, stop, voices };
+    return { audio, said, builtin, stop, voices, cancel };
   };
 
   it('uses the device’s Japanese voice when there is one', async () => {
@@ -142,7 +143,7 @@ describe('speaking', () => {
   });
   it('switches when the device’s voice never starts, but not when it only never says that it ended', async () => {
     let starts = false;
-    const { audio, said, builtin } = await setUp('ja-JP', (u) => { if (starts) u.onstart(); });
+    const { audio, said, builtin, cancel } = await setUp('ja-JP', (u) => { if (starts) u.onstart(); });
     vi.useFakeTimers();
     try {
       starts = true;
@@ -152,9 +153,13 @@ describe('speaking', () => {
       expect(builtin).not.toHaveBeenCalled();
       starts = false;
       line = audio.speak('ねこ');
+      cancel.mockClear();
       await vi.advanceTimersByTimeAsync(5000);
       expect(await line).toBe(true);
       expect(builtin).toHaveBeenCalledOnce();
+      // or both voices might be heard at once
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(cancel).toHaveBeenCalledBefore(builtin);
       await audio.speak('いぬ');
       expect(said).toEqual(['ねこ', 'ねこ']);
     } finally {
